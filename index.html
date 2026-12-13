@@ -5,44 +5,83 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Rekrutmen Pengawas Adhoc</title>
 <style>
-:root{--bg:#f2f4f7;--surface:#fff;--ink:#1b2430;--muted:#5d6b7a;--line:#d9dee5;--accent:#b3261e;--accent-ink:#fff;--soft:#e8edf3;--ok:#1f7a4d}
-@media (prefers-color-scheme:dark){:root{--bg:#12171d;--surface:#1b222b;--ink:#e8edf2;--muted:#9aa8b6;--line:#2d3743;--accent:#e0554d;--accent-ink:#12171d;--soft:#242d38;--ok:#5cc08d}}
+:root{--bg:#fff7ec;--surface:#ffffff;--ink:#241b2f;--muted:#6b6478;--line:#eadfd3;--accent:#c62828;--accent2:#e8553d;--gold:#c9a15a;--accent-ink:#fff;--soft:#f6efe6;--ok:#15803d;--c1:#c62828;--c2:#7c3aed;--c3:#0891b2;--c4:#ea580c;--c5:#16a34a}
+@media (prefers-color-scheme:dark){:root{--bg:#16121d;--surface:#211c2b;--ink:#f3eef9;--muted:#b0a7c0;--line:#352e44;--accent:#ef5350;--accent2:#ff8a65;--gold:#d9b46a;--accent-ink:#1a1022;--soft:#2b2438;--ok:#4ade80}
+body{background:linear-gradient(135deg,#16121d 0%,#1d1426 50%,#10192b 100%) fixed!important}
+.kop{background:linear-gradient(110deg,#241c2e 0%,#2d2230 55%,#3a2226 100%)!important}
+.kop-t{color:#f5efe6!important}.kop-t .alamat{color:#c9bfd6!important}.kop-t .alamat a{color:#ff8a80!important}
+.kop-t .big{background:linear-gradient(90deg,#ff8a80,#ef5350 45%,#e8c77a)!important;-webkit-background-clip:text;background-clip:text}}
 *{box-sizing:border-box}
-body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
-header{background:var(--surface);border-bottom:1px solid var(--line);padding:12px 16px 0}
+body{margin:0;color:var(--ink);font:16px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;background:linear-gradient(135deg,#fff7ec 0%,#fdecef 48%,#eaf1ff 100%) fixed;min-height:100vh}
 .wrap{max-width:980px;margin:0 auto}
-.top{display:flex;justify-content:space-between;gap:8px;align-items:center;flex-wrap:wrap}
-h1{font-size:1.1rem;margin:0}h2{font-size:1rem;margin:0 0 10px}
-#who{font-size:.85rem;color:var(--muted)}
-nav{display:flex;gap:2px;overflow-x:auto;margin-top:6px}
-nav button{background:none;border:0;border-bottom:3px solid transparent;padding:10px 14px;font:inherit;font-weight:500;color:var(--muted);cursor:pointer;white-space:nowrap}
-nav button[aria-selected="true"]{color:var(--ink);border-bottom-color:var(--accent);font-weight:600}
+.kop{background:linear-gradient(110deg,#ffffff 0%,#fff4e0 52%,#ffe3df 100%);box-shadow:0 4px 18px rgba(198,40,40,.12)}
+.kop-in{display:flex;gap:16px;align-items:center;padding:14px 16px}
+.logo{width:76px;height:auto;background:#fff;border-radius:18px;padding:7px 8px;box-shadow:0 4px 14px rgba(198,40,40,.28);border:2px solid #e9d3a6;flex:none}
+.kop-t{color:#2a1a14;min-width:0}
+.kop-t .big{display:inline-block;font:700 clamp(1.8rem,5vw,2.6rem)/1.05 Georgia,"Times New Roman",serif;letter-spacing:.05em;background:linear-gradient(90deg,#8b1a1a,#c62828 45%,#b8862b);-webkit-background-clip:text;background-clip:text;color:transparent}
+.kop-t .inst{font-weight:800;font-size:clamp(.78rem,2.2vw,1rem);letter-spacing:.03em;text-transform:uppercase;line-height:1.25;margin-top:2px}
+.kop-t .alamat{font-size:.78rem;color:#5a4a42;margin-top:5px;line-height:1.45}
+.kop-t .alamat a{color:#b3261e}
+.garis{height:8px;background:linear-gradient(90deg,#8b1a1a,#c62828 30%,#e8553d 55%,#c9a15a 80%,#e8c77a)}
+.garis2{height:3px;margin-top:2px;background:linear-gradient(90deg,#c9a15a,#c62828)}
+.appbar{background:linear-gradient(90deg,#7f1d1d,#c62828 45%,#d9822b 100%);color:#fff;margin-top:3px}
+.appbar .wrap{display:flex;justify-content:space-between;gap:8px;align-items:center;flex-wrap:wrap;padding:8px 16px}
+.appbar h1{font-size:1rem;margin:0;font-weight:700;letter-spacing:.02em}
+#who{font-size:.85rem;color:#fff}
+#who .btn.alt{background:rgba(255,255,255,.22);color:#fff;border-color:rgba(255,255,255,.35)}
+.navbar{background:var(--surface);border-bottom:1px solid var(--line);box-shadow:0 3px 10px rgba(0,0,0,.05)}
+nav{display:flex;gap:8px;overflow-x:auto;padding:10px 16px}
+nav button{--c:var(--c1);flex:none;border-radius:999px;padding:7px 15px;font:inherit;font-weight:600;font-size:.9rem;cursor:pointer;white-space:nowrap;color:var(--c);background:color-mix(in srgb,var(--c) 11%,var(--surface));border:1.5px solid color-mix(in srgb,var(--c) 35%,transparent)}
+nav button:nth-child(5n+2){--c:var(--c2)}nav button:nth-child(5n+3){--c:var(--c3)}nav button:nth-child(5n+4){--c:var(--c4)}nav button:nth-child(5n+5){--c:var(--c5)}
+nav button[aria-selected="true"]{background:var(--c);color:#fff;border-color:var(--c);box-shadow:0 3px 10px color-mix(in srgb,var(--c) 45%,transparent)}
 main{padding:16px}
-.card{background:var(--surface);border:1px solid var(--line);border-radius:8px;padding:16px;margin-bottom:14px}
+.card{--cc:var(--gold);background:var(--surface);border:1px solid var(--line);border-top:5px solid var(--cc);border-radius:14px;padding:16px;margin-bottom:14px;box-shadow:0 3px 12px rgba(60,30,30,.06)}
+main>.card:nth-child(5n+1){--cc:var(--c1)}main>.card:nth-child(5n+2){--cc:var(--c2)}main>.card:nth-child(5n+3){--cc:var(--c3)}main>.card:nth-child(5n+4){--cc:var(--c4)}main>.card:nth-child(5n+5){--cc:var(--c5)}
+h1,h2{margin:0}h2{font-size:1.05rem;margin-bottom:10px}
 .row{display:flex;gap:10px;flex-wrap:wrap}.row>*{flex:1 1 160px}
 .field{margin-bottom:12px}
 label{display:block;font-size:.85rem;font-weight:600;margin-bottom:4px}
-input,select,textarea{width:100%;font:inherit;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:6px;padding:9px 10px}
+input,select,textarea{width:100%;font:inherit;color:var(--ink);background:var(--surface);border:1.5px solid var(--line);border-radius:10px;padding:9px 11px}
 input[type=checkbox]{width:auto;margin-right:6px}
+input:focus,select:focus,textarea:focus{outline:none;border-color:var(--accent);box-shadow:0 0 0 3px color-mix(in srgb,var(--accent) 22%,transparent)}
 :focus-visible{outline:2px solid var(--accent);outline-offset:2px}
-.btn{background:var(--accent);color:var(--accent-ink);border:0;border-radius:6px;padding:10px 16px;font:inherit;font-weight:600;cursor:pointer}
-.btn.alt{background:var(--soft);color:var(--ink)}.btn.sm{padding:4px 10px;font-size:.85rem}
-.meta{color:var(--muted);font-size:.85rem}.err{color:var(--accent)}.okc{color:var(--ok);font-weight:600}
-.item{border-top:1px solid var(--line);padding:10px 0}.item:first-child{border-top:0}
-.chip{display:inline-block;background:var(--soft);border-radius:4px;padding:1px 8px;font-size:.78rem;margin:2px 4px 2px 0}
-.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:8px;margin:10px 0}
-.stat{background:var(--soft);border-radius:6px;padding:8px 10px}.stat b{display:block;font-size:1.4rem;line-height:1.1}.stat span{font-size:.78rem;color:var(--muted)}
-.toast{position:fixed;left:50%;transform:translateX(-50%);bottom:16px;background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:6px;font-size:.9rem;z-index:9;max-width:90%}
+.btn{background:linear-gradient(135deg,var(--accent),var(--accent2));color:var(--accent-ink);border:0;border-radius:10px;padding:10px 16px;font:inherit;font-weight:700;cursor:pointer;box-shadow:0 3px 8px rgba(198,40,40,.28)}
+.btn.alt{background:var(--soft);color:var(--ink);box-shadow:none;border:1px solid var(--line)}.btn.sm{padding:4px 11px;font-size:.85rem}
+.btn[data-fmt="xls"]{background:linear-gradient(135deg,#15803d,#22c55e);box-shadow:0 3px 8px rgba(21,128,61,.3)}
+.btn[data-fmt="doc"]{background:linear-gradient(135deg,#1d4ed8,#3b82f6);box-shadow:0 3px 8px rgba(29,78,216,.3)}
+.btn[data-fmt="pdf"]{background:linear-gradient(135deg,#b91c1c,#ef4444)}
+.meta{color:var(--muted);font-size:.85rem}.err{color:var(--accent)}.okc{color:var(--ok);font-weight:700}
+.item{border-top:1px dashed var(--line);padding:10px 0}.item:first-child{border-top:0}
+.chip{display:inline-block;background:var(--soft);border-radius:999px;padding:1px 10px;font-size:.78rem;margin:2px 4px 2px 0;border:1px solid var(--line)}
+.chip[class*="tone-"]{--cc:#2563eb;font-weight:700;color:color-mix(in srgb,var(--cc) 78%,var(--ink));background:color-mix(in srgb,var(--cc) 15%,var(--surface));border-color:color-mix(in srgb,var(--cc) 40%,transparent)}
+.tone-kuning{--cc:#d97706!important}.tone-hijau{--cc:#16a34a!important}.tone-merah{--cc:#dc2626!important}
+h2.kat-panwascam{color:var(--c2)}h2.kat-panwasdesa{color:var(--c3)}h2.kat-ptps{color:var(--c4)}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:10px;margin:10px 0}
+.stat{--sc:var(--c1);background:color-mix(in srgb,var(--sc) 14%,var(--surface));border:1px solid color-mix(in srgb,var(--sc) 35%,transparent);border-radius:12px;padding:10px 12px}
+.stat:nth-child(4n+2){--sc:var(--c2)}.stat:nth-child(4n+3){--sc:var(--c3)}.stat:nth-child(4n+4){--sc:var(--c4)}
+.stat b{display:block;font-size:1.6rem;line-height:1.1;color:var(--sc)}.stat span{font-size:.78rem;color:var(--muted)}
+.toast{position:fixed;left:50%;transform:translateX(-50%);bottom:16px;background:#2a1a30;color:#fff;padding:10px 16px;border-radius:10px;font-size:.9rem;z-index:9;max-width:90%;box-shadow:0 6px 18px rgba(0,0,0,.3);border-left:5px solid var(--gold)}
 .toast[hidden]{display:none}
 .login{max-width:420px;margin:24px auto}
 .lnk{background:none;border:0;color:var(--accent);text-decoration:underline;font:inherit;cursor:pointer;padding:0}
+.foot{max-width:980px;margin:8px auto 70px;padding:0 16px;text-align:center;color:var(--muted);font-size:.8rem}
+@media (max-width:520px){.logo{width:58px}.kop-in{gap:10px}}
 </style>
 </head>
 <body>
-<header><div class="wrap">
-  <div class="top"><h1>Rekrutmen pengawas adhoc</h1><div id="who"></div></div>
-  <nav id="nav" role="tablist"></nav>
-</div></header>
+<header>
+  <div class="kop"><div class="wrap kop-in">
+    <img class="logo" id="logoKop" alt="Logo Bawaslu" onerror="if(!this.dataset.f){this.dataset.f=1;this.src='logo-bawaslu.png'}else{this.style.display='none'}" src="data:image/png;base64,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">
+    <div class="kop-t">
+      <div class="big">BAWASLU</div>
+      <div class="inst">Badan Pengawas Pemilihan Umum<br>Kabupaten Malaka</div>
+      <div class="alamat">Jl. Betun &ndash; Manumutin, Desa Umanen Lawalu &ndash; Kecamatan Malaka Tengah<br>E-mail: <a href="mailto:bawaslumalaka@gmail.com">bawaslumalaka@gmail.com</a> &middot; Website: <a href="http://malaka.bawaslu.go.id" target="_blank" rel="noopener">malaka.bawaslu.go.id</a> &middot; Kode Pos: 85762</div>
+    </div>
+  </div></div>
+  <div class="garis"></div><div class="garis2"></div>
+  <div class="appbar"><div class="wrap"><h1>SI-PAWAD &middot; Sistem Rekrutmen Pengawas Adhoc</h1><div id="who"></div></div></div>
+  <div class="navbar"><div class="wrap"><nav id="nav" role="tablist"></nav></div></div>
+</header>
 <main class="wrap" id="main"><p class="meta">Memuat...</p></main>
 <div class="toast" id="toast" hidden></div>
 <button class="btn alt" id="tombolKeluar" data-act="keluar" hidden style="position:fixed;right:12px;bottom:12px;z-index:10;box-shadow:0 1px 6px rgba(0,0,0,.3)">Keluar</button>
@@ -367,6 +406,24 @@ document.addEventListener('change', e => {
 document.addEventListener('keydown', e => { if (e.key === 'Enter' && e.target.id && /^(le|lp|ln)$/.test(e.target.id)) A.login().catch(x => toast(galat(x))); });
 
 mulai();
+  /* ---------- warna tampilan dan kop laporan ---------- */
+const TONE = {'Terdaftar':'biru','Berkas diverifikasi':'kuning','Lolos':'hijau','Ditolak':'merah','Diterima':'hijau','Menunggu':'kuning'};
+function warnai(){
+  document.querySelectorAll('#main .chip').forEach(c => { const t = TONE[c.textContent.trim()]; if (t) c.classList.add('tone-' + t); });
+  document.querySelectorAll('#main h2').forEach(h => { Object.keys(KAT).forEach(k => { if (h.textContent.trim() === KAT[k]) h.classList.add('kat-' + k); }); });
+}
+new MutationObserver(warnai).observe($('main'), {childList: true, subtree: true});
+warnai();
+function kopLaporan(){
+  return '<table style="width:100%;border-collapse:collapse;border:none"><tr><td style="border:none;width:90px;vertical-align:middle"><img src="' + $('logoKop').src + '" width="72" height="86" alt=""></td>' +
+    '<td style="border:none;vertical-align:middle"><div style="font:bold 28pt Georgia,serif;color:#8b1a1a;letter-spacing:2px;line-height:1">BAWASLU</div>' +
+    '<div style="font:bold 12pt Arial,sans-serif;text-transform:uppercase">Badan Pengawas Pemilihan Umum<br>Kabupaten Malaka</div>' +
+    '<div style="font:9pt Arial,sans-serif;color:#444">Jl. Betun &ndash; Manumutin, Desa Umanen Lawalu &ndash; Kecamatan Malaka Tengah<br>E-mail: bawaslumalaka@gmail.com &middot; Website: malaka.bawaslu.go.id &middot; Kode Pos: 85762</div></td></tr></table>' +
+    '<div style="border-top:4px solid #c62828;border-bottom:1.5px solid #c9a15a;height:2px;margin:6px 0 12px"></div>';
+}
+const laporanHtmlAsli = laporanHtml;
+laporanHtml = function(...a){ return laporanHtmlAsli(...a).replace('<body>', '<body>' + kopLaporan()); };
+document.body.insertAdjacentHTML('beforeend', '<div class="foot">&copy; Bawaslu Kabupaten Malaka &middot; SI-PAWAD &mdash; Sistem Pengawas Adhoc</div>');
 </script>
 </body>
 </html>
