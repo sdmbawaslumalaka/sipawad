@@ -11,6 +11,24 @@ V.kategori = async () => {
 A.toggle = async el => { await ok(sb.from('periode_kategori').update({aktif: el.dataset.v === 'true'}).eq('kategori', el.dataset.k)); tampil(); };
 CH.tahun = async el => { const t = parseInt(el.value, 10); if (!t) return; await ok(sb.from('periode_kategori').update({tahun: t}).eq('kategori', el.dataset.k)); toast('Periode disimpan'); };
 
+/* ----- kartu verifikasi Admin Kabupaten: tanpa kolom berkas online ----- */
+function kartuPelamarAdminKab(x){
+  const lahir = [x.tempat_lahir, tglID(x.tanggal_lahir)].filter(Boolean).join(', ');
+  return card('<b>' + esc(x.nama) + '</b><div class="meta">NIK ' + esc(x.nik) + ' &middot; ' + esc(x.jenis_kelamin) + (x.agama ? ' &middot; ' + esc(x.agama) : '') + '</div>' +
+    (lahir ? '<div class="meta">Lahir: ' + esc(lahir) + (x.umur_daftar != null ? ' (umur ' + x.umur_daftar + ' tahun saat mendaftar)' : '') + '</div>' : '') +
+    '<div class="meta">Pendidikan: ' + esc(x.pendidikan) + (x.jurusan ? ', jurusan ' + esc(x.jurusan) : '') + '</div>' +
+    (x.alamat ? '<div class="meta">Alamat domisili: ' + esc(x.alamat) + '</div>' : '') +
+    (pengStr(x) ? '<div class="meta">Pengalaman: ' + esc(pengStr(x)) + '</div>' : '') + '<div class="meta">' + esc(wil(x)) + '</div>' +
+    '<div class="row" style="align-items:center;margin-top:8px"><label style="font-weight:400"><input type="checkbox" data-ch="verAdm" data-id="' + x.id + '"' + (x.dokumen_fisik ? ' checked' : '') + '>Dokumen fisik diterima dan diverifikasi</label>' +
+    '<select aria-label="Status ' + esc(x.nama) + '" data-ch="stat" data-id="' + x.id + '">' + opts(ST, x.status) + '</select></div>');
+}
+CH.verAdm = async el => {
+  /* Tidak ada unggahan online. Flag lama dipenuhi otomatis agar aturan status Lolos yang masih aktif tidak terhalang. */
+  const r = await ok(sb.from('pelamar').update({dokumen_fisik: el.checked, berkas_online: true}).eq('id', el.dataset.id).select('id'));
+  if (!r.length) toast('Perubahan ditolak: Anda tidak berwenang atas pelamar ini.');
+  tampil();
+};
+
 /* ----- verifikasi pelamar Panwaslu Kecamatan (kewenangan admin kabupaten) ----- */
 CH.vk = el => { S.vk = el.value; tampil(); };
 CH.vs = el => { S.vs = el.value; tampil(); };
@@ -20,10 +38,10 @@ V.verifcam = async () => {
   if (S.vk) q = q.eq('kecamatan_id', +S.vk);
   if (S.vs) q = q.eq('status', S.vs);
   const r = await ok(q);
-  return card('<h2>Verifikasi pelamar Panwaslu Kecamatan</h2><p class="meta">Panwaslu Kecamatan direkrut dan diverifikasi oleh Bawaslu Kabupaten. Status "Lolos" butuh berkas online dan dokumen fisik terverifikasi.</p>' +
+  return card('<h2>Verifikasi pelamar Panwaslu Kecamatan</h2><p class="meta">Panwaslu Kecamatan direkrut dan diverifikasi oleh Bawaslu Kabupaten. Pastikan dokumen fisik telah diterima dan diperiksa sebelum menetapkan status.</p>' +
     '<div class="row"><div class="field"><label for="vk">Kecamatan tujuan</label><select id="vk" data-ch="vk"><option value="">Semua kecamatan</option>' + opts(ks.map(k => [k.id, k.nama]), S.vk || '') + '</select></div>' +
     statusSel('vs', 'vs', S.vs) + '</div><p class="meta"><b>' + r.length + '</b> pelamar</p>') +
-    (r.length ? r.map(kartuPelamar).join('') : card('<p class="meta">Belum ada pelamar Panwaslu Kecamatan' + (S.vk || S.vs ? ' untuk pilihan ini' : '. Pastikan pendaftaran kategori ini sudah dibuka di tab Kategori & periode') + '.</p>'));
+    (r.length ? r.map(kartuPelamarAdminKab).join('') : card('<p class="meta">Belum ada pelamar Panwaslu Kecamatan' + (S.vk || S.vs ? ' untuk pilihan ini' : '. Pastikan pendaftaran kategori ini sudah dibuka di tab Kategori & periode') + '.</p>'));
 };
 
 /* ----- pemantauan pelamar semua kategori (hanya lihat) ----- */
@@ -33,12 +51,12 @@ CH.pst = el => { S.pst = el.value; tampil(); };
 V.pantau = async () => {
   const ks = await ok(sb.from('kecamatan').select().order('id'));
   const kat = S.pk || 'panwasdesa';
-  const rows = await semua(() => { let q = sb.from('pelamar').select('id,nama,status,berkas_online,dokumen_fisik,kecamatan_id,no_tps,desa(nama),kecamatan(nama)').eq('kategori', kat).order('nama').order('id'); if (S.pkec) q = q.eq('kecamatan_id', +S.pkec); if (S.pst) q = q.eq('status', S.pst); return q; });
+  const rows = await semua(() => { let q = sb.from('pelamar').select('id,nama,status,dokumen_fisik,kecamatan_id,no_tps,desa(nama),kecamatan(nama)').eq('kategori', kat).order('nama').order('id'); if (S.pkec) q = q.eq('kecamatan_id', +S.pkec); if (S.pst) q = q.eq('status', S.pst); return q; });
   const hit = {}; ks.forEach(k => { hit[k.id] = {n: 0}; ST.forEach(s => { hit[k.id][s] = 0; }); });
   rows.forEach(x => { const h = hit[x.kecamatan_id]; if (h) { h.n++; h[x.status]++; } });
   const tabel = '<div style="overflow-x:auto"><table class="tbl"><tr><th>Kecamatan</th><th>Pelamar</th>' + ST.map(s => '<th>' + s + '</th>').join('') + '</tr>' +
     ks.map(k => '<tr><td>' + esc(k.nama) + '</td><td><b>' + hit[k.id].n + '</b></td>' + ST.map(s => '<td>' + hit[k.id][s] + '</td>').join('') + '</tr>').join('') + '</table></div>';
-  const daftar = rows.slice(0, 150).map(x => '<div class="item"><b>' + esc(x.nama) + '</b> <span class="chip">' + esc(x.status) + '</span><div class="meta">' + esc(wil(x)) + ' &middot; berkas online ' + (x.berkas_online ? 'sesuai' : 'belum') + ' &middot; dokumen fisik ' + (x.dokumen_fisik ? 'diterima' : 'belum') + '</div></div>').join('');
+  const daftar = rows.slice(0, 150).map(x => '<div class="item"><b>' + esc(x.nama) + '</b> <span class="chip">' + esc(x.status) + '</span><div class="meta">' + esc(wil(x)) + ' &middot; dokumen fisik ' + (x.dokumen_fisik ? 'diterima' : 'belum') + '</div></div>').join('');
   return card('<h2>Pemantauan pelamar (hanya lihat)</h2><p class="meta">Panwaslu Kel/Desa dan Pengawas TPS diverifikasi oleh admin kecamatan masing-masing. Di sini admin kabupaten memantau progresnya. Panwaslu Kecamatan diverifikasi di tab Verifikasi Panwascam.</p>' +
     '<div class="row"><div class="field"><label for="pk">Kategori</label><select id="pk" data-ch="pk">' + opts(Object.keys(KAT).map(k => [k, KAT[k]]), kat) + '</select></div>' +
     '<div class="field"><label for="pkec">Kecamatan</label><select id="pkec" data-ch="pkec"><option value="">Semua kecamatan</option>' + opts(ks.map(k => [k.id, k.nama]), S.pkec || '') + '</select></div>' +
@@ -145,4 +163,21 @@ A.unduh = async el => {
   const nama = 'Daftar-' + k + '-' + new Date().toISOString().slice(0, 10);
   if (fmt === 'pdf') { cetak(html); toast('Di jendela cetak, pilih tujuan "Simpan sebagai PDF".'); }
   else { simpanBlob(html, nama + (fmt === 'doc' ? '.doc' : '.xls'), fmt === 'doc' ? 'application/msword' : 'application/vnd.ms-excel'); toast(rows.length + ' nama diunduh.'); }
+};
+
+
+/* ----- tampilan kekosongan Admin Kabupaten: tanpa narasi kuota baku ----- */
+V.kosong = async () => {
+  const r = await ok(sb.from('kekosongan_pelamar').select().eq('kategori', S.k));
+  let q = 0, t = 0;
+  const kurang = [];
+  r.forEach(x => {
+    const kuota = Number(x.kuota || 0);
+    q += kuota;
+    t += Math.min(Number(x.terisi || 0), kuota);
+    if (Number(x.terisi || 0) < kuota) kurang.push(x);
+  });
+  return card('<h2>Potensi kekosongan pelamar</h2>' + katSel(Object.keys(KAT)) +
+    '<div class="stats"><div class="stat"><b>' + q + '</b><span>Kebutuhan</span></div><div class="stat"><b>' + t + '</b><span>Sudah ada pelamar</span></div><div class="stat"><b>' + (q - t) + '</b><span>Potensi kosong</span></div><div class="stat"><b>' + kurang.length + '</b><span>Wilayah kurang</span></div></div>') +
+    card(kurang.length ? kurang.map(x => '<div class="item">' + esc([x.desa, x.kecamatan, x.no_tps ? 'TPS ' + x.no_tps : null].filter(Boolean).join(', ')) + ' <span class="chip">' + Number(x.terisi || 0) + ' dari ' + Number(x.kuota || 0) + '</span></div>').join('') : '<p class="okc">Semua wilayah sudah terpenuhi.</p>');
 };
