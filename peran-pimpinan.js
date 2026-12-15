@@ -1,6 +1,6 @@
 "use strict";
 /* PORTAL PIMPINAN SI-PAWAD: pemantauan pelamar, kuota Panwascam/PKD, dan kekosongan. NIK tidak ditampilkan. */
-TABS.pimpinan = [['pelamar','Pelamar'],['kosong','Kekosongan'],['kuota','Pengaturan Kuota']];
+TABS.pimpinan = [['pelamar','Pelamar'],['rekap','Rekapitulasi'],['kosong','Kekosongan'],['kuota','Pengaturan Kuota']];
 
 const LABEL_KUOTA = {panwascam:'Panwaslu Kecamatan', panwasdesa:'Panwaslu Desa/Kelurahan'};
 
@@ -14,6 +14,40 @@ V.pelamar = async () => {
     '<p class="meta">' + r.length + ' pelamar. NIK tidak ditampilkan.</p>' +
     '<p><button class="btn" data-act="pdfPimpinan" data-kategori="' + esc(S.k) + '">Unduh PDF ' + esc(KAT[S.k]) + '</button></p>' +
     (rows || '<p class="meta">Belum ada pelamar pada kategori ini.</p>'));
+};
+
+V.rekap = async () => {
+  const r = await ok(sb.from('rekap_pelamar_pimpinan').select('nama,kategori,status,pendidikan,jenis_kelamin').eq('kategori', S.k));
+  const total = r.length;
+  // Status Berkas diverifikasi dan Lolos menandakan verifikasi administrasi telah dilewati.
+  const terverifikasi = r.filter(x => ['Berkas diverifikasi', 'Lolos'].includes(String(x.status || '').trim())).length;
+  const pendidikan = new Map();
+  r.forEach(x => {
+    const label = String(x.pendidikan || 'Tidak diisi').trim() || 'Tidak diisi';
+    pendidikan.set(label, (pendidikan.get(label) || 0) + 1);
+  });
+  const gender = {L:0, P:0, lainnya:0};
+  r.forEach(x => {
+    const g = String(x.jenis_kelamin || '').trim().toLowerCase();
+    if (['l','laki-laki','laki laki','pria'].includes(g)) gender.L++;
+    else if (['p','perempuan','wanita'].includes(g)) gender.P++;
+    else gender.lainnya++;
+  });
+  const persen = n => total ? (n * 100 / total) : 0;
+  const bar = (label, n) => {
+    const pct = persen(n);
+    return '<div class="item"><div style="display:flex;justify-content:space-between;gap:12px"><b>' + esc(label) + '</b><span>' + n + ' (' + pct.toFixed(1).replace('.', ',') + '%)</span></div><div style="height:10px;background:#e8edf2;border-radius:8px;overflow:hidden;margin-top:7px"><div style="height:100%;width:' + pct.toFixed(2) + '%;background:#2673b8;border-radius:8px"></div></div></div>';
+  };
+  const pendidikanHtml = [...pendidikan.entries()].sort((a,b) => b[1]-a[1] || a[0].localeCompare(b[0], 'id')).map(([label,n]) => bar(label,n)).join('');
+  const angka = (n,label) => '<div class="stat"><b>' + n + '</b><span>' + label + '</span></div>';
+  return card('<h2>Rekapitulasi Pelamar</h2>' + katSel(Object.keys(KAT)) +
+    '<p class="meta">Rekap kategori ' + esc(KAT[S.k]) + '. Persentase pendidikan dihitung dari seluruh pelamar pada kategori ini.</p>' +
+    '<div class="stats">' + angka(total,'Total pelamar') + angka(terverifikasi,'Terverifikasi administrasi') + '</div>' +
+    '<h3>Rekap pendidikan</h3>' + (pendidikanHtml || '<p class="meta">Belum ada data pendidikan.</p>') +
+    '<h3>Rekap jenis kelamin</h3>' +
+    '<div class="stats">' + angka(gender.L,'Laki-laki (L)') + angka(gender.P,'Perempuan (P)') + angka(total,'Total') + '</div>' +
+    (gender.lainnya ? '<p class="meta">Data jenis kelamin belum terpetakan: ' + gender.lainnya + ' orang.</p>' : '') +
+    '<p class="meta">Data diperbarui berdasarkan data pelamar yang tersedia saat halaman dibuka.</p>');
 };
 
 V.kuota = async () => {
