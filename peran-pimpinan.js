@@ -23,14 +23,26 @@ V.kuota = async () => {
     ok(sb.from('kuota_panwascam').select('kecamatan_id,kuota')),
     ok(sb.from('kuota_panwasdesa').select('desa_id,kuota'))
   ]);
-  const mapK = new Map(qk.map(x => [String(x.kecamatan_id), x.kuota]));
+
+  // Panwascam memakai satu angka umum. Jika data lama berbeda antar-kecamatan,
+  // tampilkan kosong dan minta Pimpinan menetapkan satu angka untuk menyeragamkan.
+  const nilaiK = [...new Set(qk.map(x => Number(x.kuota)))];
+  const seragam = qk.length === kec.length && nilaiK.length === 1;
+  const kuotaUmum = seragam ? String(nilaiK[0]) : '';
   const mapD = new Map(qd.map(x => [String(x.desa_id), x.kuota]));
   const namaK = new Map(kec.map(x => [String(x.id), x.nama]));
-  const barisK = kec.map(x => '<div class="item"><b>' + esc(x.nama) + '</b><div class="field"><label>Kuota Panwaslu Kecamatan</label><input type="number" min="0" step="1" inputmode="numeric" placeholder="Belum diatur" value="' + (mapK.has(String(x.id)) ? esc(mapK.get(String(x.id))) : '') + '" data-kuota="panwascam" data-id="' + x.id + '"><span class="meta">Tekan Enter untuk menyimpan. Angka 0 berarti tidak membutuhkan pelamar.</span></div></div>').join('');
-  const barisD = desa.map(x => '<div class="item"><b>' + esc(x.nama) + '</b><div class="meta">Kecamatan ' + esc(namaK.get(String(x.kecamatan_id)) || '-') + '</div><div class="field"><label>Kuota Panwaslu Desa/Kelurahan</label><input type="number" min="0" step="1" inputmode="numeric" placeholder="Belum diatur" value="' + (mapD.has(String(x.id)) ? esc(mapD.get(String(x.id))) : '') + '" data-kuota="panwasdesa" data-id="' + x.id + '"><span class="meta">Tekan Enter untuk menyimpan. Angka 0 berarti tidak membutuhkan pelamar.</span></div></div>').join('');
-  return card('<h2>Pengaturan Kuota</h2><p class="meta">Kuota Panwascam diatur per kecamatan dan kuota PKD per desa/kelurahan. Isi angka lalu tekan Enter. Kolom kosong berarti belum diatur; angka 0 adalah kuota yang sah.</p><h3>Panwaslu Kecamatan</h3>' + (barisK || '<p class="meta">Data kecamatan tidak tersedia.</p>') + '<h3>Panwaslu Desa/Kelurahan</h3>' + (barisD || '<p class="meta">Data desa tidak tersedia.</p>') + '<p class="meta">Kuota PTPS tidak diatur di halaman ini. Pengaturannya tetap melalui Admin Kabupaten berdasarkan jumlah TPS tiap desa.</p>');
-};
 
+  const barisD = desa.map(x => '<div class="item"><b>' + esc(x.nama) + '</b><div class="meta">Kecamatan ' + esc(namaK.get(String(x.kecamatan_id)) || '-') + '</div><div class="field"><label>Kuota Panwaslu Desa/Kelurahan</label><input type="number" min="0" step="1" inputmode="numeric" placeholder="Belum diatur" value="' + (mapD.has(String(x.id)) ? esc(mapD.get(String(x.id))) : '') + '" data-kuota="panwasdesa" data-id="' + x.id + '"><span class="meta">Tekan Enter untuk menyimpan. Angka 0 diperbolehkan.</span></div></div>').join('');
+
+  return card('<h2>Pengaturan Kuota</h2>' +
+    '<h3>Panwaslu Kecamatan</h3>' +
+    '<p class="meta">Satu angka berlaku sama untuk seluruh ' + kec.length + ' kecamatan. Cukup isi sekali; sistem menerapkan angka tersebut ke semua kecamatan.</p>' +
+    '<div class="field"><label for="kuota-panwascam-global">Kuota per kecamatan</label><input id="kuota-panwascam-global" type="number" min="0" step="1" inputmode="numeric" placeholder="' + (qk.length ? 'Nilai belum seragam — tetapkan angka' : 'Belum diatur') + '" value="' + esc(kuotaUmum) + '" data-kuota="panwascam-global"><span class="meta">Tekan Enter untuk menyimpan dan menerapkan angka yang sama ke seluruh kecamatan. Angka 0 diperbolehkan.</span></div>' +
+    '<h3>Panwaslu Desa/Kelurahan (PKD)</h3>' +
+    '<p class="meta">Kuota ditetapkan tersendiri untuk setiap desa/kelurahan. Angka dapat disesuaikan kapan saja.</p>' +
+    (barisD || '<p class="meta">Data desa tidak tersedia.</p>') +
+    '<p class="meta">Kuota PTPS tetap dikelola Admin Kabupaten. Angka kebutuhan dapat disesuaikan melalui pengaturan TPS yang tersedia di portal Admin Kabupaten.</p>');
+};
 
 CH.k = el => { S.k = el.value; tampil(); };
 
@@ -60,14 +72,21 @@ async function simpanKuota(el) {
   const n = Number(raw);
   if (!Number.isSafeInteger(n)) { toast('Angka kuota tidak valid.'); return; }
   const jenis = el.dataset.kuota;
-  const id = Number(el.dataset.id);
-  const table = jenis === 'panwascam' ? 'kuota_panwascam' : jenis === 'panwasdesa' ? 'kuota_panwasdesa' : null;
-  const key = jenis === 'panwascam' ? 'kecamatan_id' : 'desa_id';
-  if (!table || !Number.isInteger(id)) { toast('Data kuota tidak valid.'); return; }
   el.disabled = true;
   try {
-    await ok(sb.from(table).upsert({[key]: id, kuota: n, updated_at: new Date().toISOString()}, {onConflict: key}));
-    toast('Kuota berhasil disimpan: ' + n + '.');
+    if (jenis === 'panwascam-global') {
+      // Satu operasi upsert menerapkan kuota umum ke seluruh kecamatan.
+      const kec = await ok(sb.from('kecamatan').select('id'));
+      if (!kec.length) { toast('Data kecamatan tidak tersedia.'); return; }
+      const rows = kec.map(x => ({kecamatan_id: x.id, kuota: n, updated_at: new Date().toISOString()}));
+      await ok(sb.from('kuota_panwascam').upsert(rows, {onConflict: 'kecamatan_id'}));
+      toast('Kuota Panwascam ' + n + ' berhasil diterapkan ke seluruh ' + kec.length + ' kecamatan.');
+      return;
+    }
+    const id = Number(el.dataset.id);
+    if (jenis !== 'panwasdesa' || !Number.isInteger(id)) { toast('Data kuota tidak valid.'); return; }
+    await ok(sb.from('kuota_panwasdesa').upsert({desa_id: id, kuota: n, updated_at: new Date().toISOString()}, {onConflict: 'desa_id'}));
+    toast('Kuota PKD berhasil disimpan: ' + n + '.');
   } finally { el.disabled = false; }
 }
 
