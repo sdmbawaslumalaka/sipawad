@@ -214,6 +214,6 @@ function warnai(){
 }
 new MutationObserver(warnai).observe($('main'), {childList: true, subtree: true});
 warnai();
-document.body.insertAdjacentHTML('beforeend', '<div class="foot">&copy; Bawaslu Kabupaten Malaka &middot; SI-PAWAD &mdash; Sistem Pengawas Adhoc</div>');
+document.body.insertAdjacentHTML('beforeend', '<div class="foot">&copy; Bawaslu Kabupaten Malaka &middot; SI-PAWAD &mdash; Sistem Pengawas Pemilu Adhoc</div>');
 
 mulai();
