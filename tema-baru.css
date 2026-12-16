@@ -199,3 +199,56 @@ body:not(:has(.login-stage)) #tombolKeluar{
   body:not(:has(.login-stage)) main#main:has(#th_panwascam){grid-template-columns:1fr !important}
   body:not(:has(.login-stage)) #tombolKeluar{left:auto !important;right:12px !important;width:auto !important;background:var(--navy-dark) !important;color:#fff !important}
 }
+/* =========================================================
+   PENYESUAIAN KHUSUS HALAMAN ADMIN KECAMATAN
+   ========================================================= */
+
+/* 1. Tab Laporan Kecamatan: 2 Kartu Laporan Sejajar (PKD & PTPS) */
+body:not(:has(.login-stage)) main#main:has(#cat_panwasdesa){
+  display:grid !important;
+  grid-template-columns:repeat(2,minmax(0,1fr)) !important;
+  gap:20px !important;
+  align-items:start !important;
+}
+body:not(:has(.login-stage)) main#main:has(#cat_panwasdesa)::before,
+body:not(:has(.login-stage)) main#main:has(#cat_panwasdesa) > .card:last-child{
+  grid-column:1 / -1 !important;
+}
+body:not(:has(.login-stage)) main#main:has(#cat_panwasdesa) > .card{
+  margin-bottom:0 !important;
+}
+
+/* 2. Tab Pelamar Kecamatan: Kartu Pelamar Grid 2 Kolom Sejajar */
+body:not(:has(.login-stage)) main#main:has(#fs){
+  display:grid !important;
+  grid-template-columns:repeat(2,minmax(0,1fr)) !important;
+  gap:18px !important;
+  align-items:stretch !important;
+}
+body:not(:has(.login-stage)) main#main:has(#fs)::before,
+body:not(:has(.login-stage)) main#main:has(#fs) > .card:first-child{
+  grid-column:1 / -1 !important;
+}
+body:not(:has(.login-stage)) main#main:has(#fs) > .card{
+  margin-bottom:0 !important;
+  display:flex !important;
+  flex-direction:column !important;
+  justify-content:space-between !important;
+}
+body:not(:has(.login-stage)) main#main:has(#fs) > .card:only-of-type{
+  grid-column:1 / -1 !important;
+}
+
+/* 3. Tombol Kirim Laporan di Admin Kecamatan */
+body:not(:has(.login-stage)) .btn[data-act="kirimLap"]{
+  background:linear-gradient(135deg,#0d254c,#1d4ed8) !important;
+  box-shadow:0 3px 8px rgba(29,78,216,.25) !important;
+}
+
+/* Responsif di Layar HP (Kembali 1 Kolom agar Nyaman Dibaca) */
+@media (max-width:920px){
+  body:not(:has(.login-stage)) main#main:has(#cat_panwasdesa),
+  body:not(:has(.login-stage)) main#main:has(#fs){
+    grid-template-columns:1fr !important;
+  }
+}
