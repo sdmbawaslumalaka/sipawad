@@ -104,20 +104,21 @@ function vLogin(){
       '<div class="field"><label for="le">Email</label><input id="le" type="email" autocomplete="email" placeholder="nama@email.com"></div>' +
       '<button class="btn" data-act="kirimReset" id="lb">Kirim tautan pemulihan</button>' +
       '<p><button class="lnk" data-act="lupaToggle">Kembali ke halaman masuk</button></p></div>'
-    : '<div class="login-panel"><div class="login-emblem">⚖</div><h2>' + (S.daftar ? 'Daftar Akun Pelamar' : 'Masuk ke SIPERLU') + '</h2>' +
+    : '<div class="login-panel"><div class="login-panel-brand"><img src="logo-bawaslu.png" alt="Logo Bawaslu"><div><strong>SIPERLU</strong><span>Sistem Informasi Penerimaan<br>Pengawas Pemilu</span></div></div><h2>' + (S.daftar ? 'Daftar Akun Pelamar' : 'Masuk ke Aplikasi') + '</h2>' +
       '<p class="login-sub">' + (S.daftar ? 'Lengkapi data akun untuk memulai pendaftaran.' : 'Silakan masuk menggunakan email dan kata sandi akun Anda.') + '</p>' +
       (S.daftar ? '<div class="field"><label for="ln">Nama lengkap</label><input id="ln" autocomplete="name" placeholder="Nama lengkap sesuai identitas"></div>' : '') +
       '<div class="field"><label for="le">Email</label><input id="le" type="email" autocomplete="email" placeholder="nama@email.com"></div>' +
       '<div class="field"><label for="lp">Kata sandi</label><input id="lp" type="password" autocomplete="' + (S.daftar ? 'new-password' : 'current-password') + '" placeholder="Masukkan kata sandi">' + (S.daftar ? '<div class="meta">Minimal 6 karakter. Verifikasi email diperlukan setelah pendaftaran.</div>' : '') + '</div>' +
       '<button class="btn" data-act="login" id="lb">' + (S.daftar ? 'Buat Akun' : 'Masuk ke Aplikasi') + '</button>' +
-      '<p><button class="lnk" data-act="mode">' + (S.daftar ? 'Sudah punya akun? Masuk' : 'Pelamar baru? Buat akun') + '</button></p>' +
-      (S.daftar ? '' : '<p><button class="lnk" data-act="lupaToggle">Lupa kata sandi?</button></p>') + '</div>';
-  return '<section class="login-stage"><div class="login-welcome"><div class="login-brandline"><div class="login-bawaslu"><img src="logo-bawaslu.png" alt="Logo Bawaslu"><div class="login-kicker">Bawaslu Kabupaten Malaka</div></div><img class="kaebunu-watermark" src="logo-kae-bunu.webp" alt="" aria-hidden="true"></div>' +
+      '<div class="login-links"><button class="lnk" data-act="mode">' + (S.daftar ? 'Sudah punya akun? Masuk' : 'Pelamar baru? Buat akun') + '</button>' +
+      (S.daftar ? '' : '<button class="lnk" data-act="lupaToggle">Lupa kata sandi?</button>') + '</div>' +
+      '<div class="login-info"><span>ⓘ</span><p>SIPERLU digunakan untuk pendaftaran dan pengelolaan Penerimaan Pengawas Pemilu Adhoc di lingkungan Bawaslu Kabupaten Malaka.</p></div></div>';
+  return '<section class="login-stage"><div class="login-welcome">' +
+    '<div class="login-brandline"><div class="login-bawaslu"><img src="logo-bawaslu.png" alt="Logo Bawaslu"><div><strong>BAWASLU</strong><span>KABUPATEN MALAKA</span></div></div><div class="login-product"><strong>SIPER<span>LU</span></strong><small>Sistem Informasi Penerimaan<br>Pengawas Pemilu</small></div><img class="kaebunu-watermark" src="logo-kae-bunu.webp" alt="" aria-hidden="true"></div>' +
     '<h2>Selamat Datang di<br><span>SIPERLU</span></h2>' +
     '<div class="login-tagline">Sistem Informasi Penerimaan Pengawas Pemilu</div>' +
     '<p class="lead">Mendukung proses penerimaan Pengawas Pemilu Adhoc yang transparan, tertib, profesional, dan akuntabel melalui layanan informasi dan pendaftaran yang terintegrasi.</p>' +
-    '<img class="rumah-malaka" src="rumah-panggung-malaka.webp" alt="Rumah adat tradisional Malaka">' +
-    '<svg class="login-art" viewBox="0 0 560 250" role="img" aria-label="Ilustrasi pelayanan pendaftaran dan pengawasan pemilu"><defs><linearGradient id="artA" x1="0" x2="1"><stop stop-color="#ffc83d"/><stop offset="1" stop-color="#f28b35"/></linearGradient></defs><circle cx="280" cy="120" r="104" fill="#ffffff" opacity=".08"/><circle cx="280" cy="120" r="78" fill="none" stroke="#ffffff" stroke-opacity=".25" stroke-width="2" stroke-dasharray="5 9"/><rect x="145" y="48" width="176" height="154" rx="17" fill="#f7fbff"/><rect x="160" y="65" width="146" height="15" rx="5" fill="#dce8f7"/><rect x="160" y="92" width="92" height="8" rx="4" fill="#a8bdd9"/><rect x="160" y="111" width="126" height="8" rx="4" fill="#d0dceb"/><rect x="160" y="130" width="112" height="8" rx="4" fill="#d0dceb"/><rect x="160" y="155" width="64" height="25" rx="7" fill="#174a87"/><path d="M355 81h78l17 18v103h-95z" fill="#fff"/><path d="M433 81v20h17" fill="#dce8f7"/><path d="M373 119h57M373 137h57M373 155h39" stroke="#a9bad1" stroke-width="7" stroke-linecap="round"/><circle cx="355" cy="173" r="37" fill="url(#artA)"/><path d="M337 173l12 12 25-27" fill="none" stroke="#173768" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/><path d="M106 204h350" stroke="#8fb0d7" stroke-opacity=".7" stroke-width="3" stroke-linecap="round"/><circle cx="111" cy="65" r="5" fill="#ffc83d"/><circle cx="458" cy="48" r="7" fill="#ffc83d"/><circle cx="475" cy="212" r="4" fill="#fff" opacity=".8"/></svg>' +
+    '<div class="login-visual" role="img" aria-label="Rumah adat Malaka dan pengawas pemilu"></div>' +
     '</div>' + panel + '</section>';
 }
 function vPulih(){
