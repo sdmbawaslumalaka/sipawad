@@ -304,3 +304,68 @@ body:not(:has(.login-stage)) main#main:has(#nav button[data-tab="saya"][aria-sel
     padding:16px !important;
   }
 }
+/* =========================================================
+   PENYESUAIAN KHUSUS PORTAL PIMPINAN
+   ========================================================= */
+
+/* 1. Banner Sambutan Khusus Pimpinan */
+body:not(:has(.login-stage)):has(#nav button[data-tab="rekap"], #kuota-panwascam-global) main#main::before{
+  content:"PORTAL PIMPINAN BAWASLU KABUPATEN MALAKA — Pemantauan rekapitulasi pelamar, keterwakilan gender, potensi kekosongan, dan pengaturan kuota.";
+}
+
+/* 2. Tombol Unduh PDF Pimpinan agar Proporsional (Tidak Melebar Penuh) */
+body:not(:has(.login-stage)) .btn[data-act="pdfPimpinan"]{
+  width:auto !important;
+  min-width:220px !important;
+  background:linear-gradient(135deg,#0d254c,#1d4ed8) !important;
+  box-shadow:0 3px 8px rgba(29,78,216,.25) !important;
+}
+
+/* 3. Tab Pengaturan Kuota: Daftar Kuota PKD Per Desa Disusun Grid 3 Kolom */
+body:not(:has(.login-stage)) main#main:has(#kuota-panwascam-global) > .card{
+  display:grid !important;
+  grid-template-columns:repeat(3,minmax(0,1fr)) !important;
+  gap:14px !important;
+}
+body:not(:has(.login-stage)) main#main:has(#kuota-panwascam-global) > .card > h2,
+body:not(:has(.login-stage)) main#main:has(#kuota-panwascam-global) > .card > h3,
+body:not(:has(.login-stage)) main#main:has(#kuota-panwascam-global) > .card > p,
+body:not(:has(.login-stage)) main#main:has(#kuota-panwascam-global) > .card > .field{
+  grid-column:1 / -1 !important;
+}
+body:not(:has(.login-stage)) main#main:has(#kuota-panwascam-global) > .card > .item{
+  border:1px solid var(--line) !important;
+  border-top:3px solid var(--gold) !important;
+  border-radius:12px !important;
+  padding:14px !important;
+  background:#f8fafc !important;
+}
+body:not(:has(.login-stage)) main#main:has(#kuota-panwascam-global) > .card > .item .field{
+  margin-top:8px !important;
+  margin-bottom:0 !important;
+}
+
+/* 4. Pertegas Judul Sub-Bagian (h3) pada Rekapitulasi & Kuota */
+body:not(:has(.login-stage)) main#main .card h3{
+  font-size:.95rem !important;
+  font-weight:700 !important;
+  color:#0f172a !important;
+  margin:18px 0 8px !important;
+  padding-bottom:6px !important;
+  border-bottom:1px solid var(--line) !important;
+}
+
+/* Responsif di Layar Tablet & HP */
+@media (max-width:1024px){
+  body:not(:has(.login-stage)) main#main:has(#kuota-panwascam-global) > .card{
+    grid-template-columns:repeat(2,minmax(0,1fr)) !important;
+  }
+}
+@media (max-width:640px){
+  body:not(:has(.login-stage)) main#main:has(#kuota-panwascam-global) > .card{
+    grid-template-columns:1fr !important;
+  }
+  body:not(:has(.login-stage)) .btn[data-act="pdfPimpinan"]{
+    width:100% !important;
+  }
+}
