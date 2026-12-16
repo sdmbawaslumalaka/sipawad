@@ -1,5 +1,5 @@
 "use strict";
-/* PORTAL PIMPINAN SI-PAWAD: pemantauan pelamar, kuota Panwascam/PKD, dan kekosongan. NIK tidak ditampilkan. */
+/* PORTAL PIMPINAN SIPERLU: pemantauan pelamar, kuota Panwascam/PKD, dan kekosongan. NIK tidak ditampilkan. */
 TABS.pimpinan = [['pelamar','Pelamar'],['rekap','Rekapitulasi'],['kosong','Kekosongan'],['kuota','Pengaturan Kuota']];
 
 const LABEL_KUOTA = {panwascam:'Panwaslu Kecamatan', panwasdesa:'Panwaslu Desa/Kelurahan'};
