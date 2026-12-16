@@ -252,3 +252,55 @@ body:not(:has(.login-stage)) .btn[data-act="kirimLap"]{
     grid-template-columns:1fr !important;
   }
 }
+/* =========================================================
+   PENYESUAIAN KHUSUS PORTAL PELAMAR (DAFTAR & LAMARAN SAYA)
+   ========================================================= */
+
+/* 1. Banner Sambutan Khusus Pelamar (Menggantikan teks Admin saat pelamar login) */
+body:not(:has(.login-stage)):has(#nav button[data-tab="daftar"], #f_kategori) main#main::before{
+  content:"PORTAL PELAMAR PENGAWAS PEMILU — Silakan lengkapi formulir biodata dengan benar dan pantau status pendaftaran Anda secara berkala.";
+}
+
+/* 2. Formulir Pendaftaran Rapi & Proporsional di Layar Laptop */
+body:not(:has(.login-stage)) main#main:has(#f_kategori) > .card{
+  max-width:880px !important;
+  border-top:4px solid var(--gold) !important;
+}
+
+/* Kolom Umur Otomatis (Read-only) diberi warna pembeda agar tidak dikira bisa diketik */
+body:not(:has(.login-stage)) input#f_umur{
+  background:#e2e8f0 !important;
+  color:#475569 !important;
+  font-weight:700 !important;
+  cursor:not-allowed !important;
+}
+
+/* Sub-kartu Tambah Pengalaman Kepemiluan */
+body:not(:has(.login-stage)) main#main:has(#f_kategori) .card .card{
+  background:#f8fafc !important;
+  border:1px dashed #cbd5e1 !important;
+  border-top:3px solid var(--c1) !important;
+  box-shadow:none !important;
+  margin-top:6px !important;
+}
+
+/* Tombol Kirim Pendaftaran Biru Navy & Emas yang Tegas */
+body:not(:has(.login-stage)) .btn[data-act="kirimDaftar"]{
+  background:linear-gradient(135deg,#0d254c,#1d4ed8) !important;
+  padding:13px 20px !important;
+  font-size:.95rem !important;
+  margin-top:8px !important;
+  box-shadow:0 4px 12px rgba(29,78,216,.25) !important;
+}
+
+/* 3. Tab "Lamaran Saya" */
+body:not(:has(.login-stage)) main#main:has(#nav button[data-tab="saya"][aria-selected="true"]) > .card{
+  max-width:880px !important;
+}
+
+/* Responsif di Layar HP */
+@media (max-width:640px){
+  body:not(:has(.login-stage)) main#main:has(#f_kategori) > .card{
+    padding:16px !important;
+  }
+}
