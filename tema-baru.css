@@ -1,0 +1,201 @@
+/* =========================================================
+   TEMA ADMIN NAVY & EMAS - SIPERLU BAWASLU KABUPATEN MALAKA
+   (Aman 100% - Tidak mengubah halaman login maupun Supabase)
+   ========================================================= */
+:root{
+  --navy-dark:#0d1e3a;
+  --navy-mid:#122b54;
+  --navy-grad:linear-gradient(95deg,#091c3e 0%,#13366d 65%,#1a468a 100%);
+  --gold:#f59e0b;
+  --bg:#f1f5f9;
+  --surface:#ffffff;
+  --ink:#1e293b;
+  --muted:#64748b;
+  --line:#e2e8f0;
+  --accent:#1d4ed8;
+  --ok:#10b981;
+  --c1:#2563eb;
+  --c2:#f59e0b;
+  --c3:#0891b2;
+}
+
+body:not(:has(.login-stage)){
+  background:var(--bg) !important;
+  color:var(--ink) !important;
+  font-family:"Inter",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif !important;
+  display:grid !important;
+  grid-template-columns:260px 1fr !important;
+  grid-template-rows:64px 1fr !important;
+  grid-template-areas:
+    "sidebar topbar"
+    "sidebar main" !important;
+  min-height:100vh !important;
+}
+
+/* SIDEBAR KIRI NAVY GELAP */
+body:not(:has(.login-stage)) header{display:contents !important}
+body:not(:has(.login-stage)) .garis,
+body:not(:has(.login-stage)) .garis2,
+body:not(:has(.login-stage)) .kop-t .alamat{display:none !important}
+
+body:not(:has(.login-stage)) .kop{
+  grid-area:sidebar !important;
+  background:var(--navy-dark) !important;
+  color:#fff !important;
+  padding:20px 16px 90px !important;
+  box-shadow:none !important;
+  border-right:1px solid rgba(255,255,255,.08) !important;
+  z-index:20 !important;
+}
+body:not(:has(.login-stage)) .kop-in{
+  padding:0 0 18px !important;
+  border-bottom:1px solid rgba(255,255,255,.12) !important;
+}
+body:not(:has(.login-stage)) .logo{
+  width:46px !important;
+  border-radius:12px !important;
+  padding:4px !important;
+  border:2px solid var(--gold) !important;
+}
+body:not(:has(.login-stage)) .kop-t .big{
+  font:800 1.1rem/1.15 system-ui,sans-serif !important;
+  background:none !important;
+  -webkit-text-fill-color:#fff !important;
+  color:#fff !important;
+}
+body:not(:has(.login-stage)) .kop-t .inst{
+  font-size:.72rem !important;
+  color:#fbbf24 !important;
+  margin-top:3px !important;
+}
+
+/* MENU NAVIGASI VERTIKAL DI SIDEBAR */
+body:not(:has(.login-stage)) .navbar{
+  grid-area:sidebar !important;
+  align-self:start !important;
+  margin-top:96px !important;
+  padding:12px !important;
+  background:transparent !important;
+  border:0 !important;
+  box-shadow:none !important;
+  z-index:25 !important;
+}
+body:not(:has(.login-stage)) nav#nav{
+  flex-direction:column !important;
+  gap:6px !important;
+  padding:0 !important;
+}
+body:not(:has(.login-stage)) nav#nav button{
+  width:100% !important;
+  text-align:left !important;
+  border-radius:10px !important;
+  padding:11px 14px !important;
+  border:0 !important;
+  border-left:4px solid transparent !important;
+  background:transparent !important;
+  color:#cbd5e1 !important;
+  font-size:.88rem !important;
+}
+body:not(:has(.login-stage)) nav#nav button:hover{
+  background:rgba(255,255,255,.08) !important;
+  color:#fff !important;
+}
+body:not(:has(.login-stage)) nav#nav button[aria-selected="true"]{
+  background:rgba(37,99,235,.28) !important;
+  border-left-color:var(--gold) !important;
+  color:#fff !important;
+  box-shadow:0 4px 12px rgba(0,0,0,.15) !important;
+}
+
+/* TOP HEADER PUTIH */
+body:not(:has(.login-stage)) .appbar{
+  grid-area:topbar !important;
+  background:#fff !important;
+  color:var(--ink) !important;
+  border-bottom:1px solid var(--line) !important;
+  margin-top:0 !important;
+  padding:0 24px !important;
+  display:flex !important;
+  align-items:center !important;
+}
+body:not(:has(.login-stage)) .appbar .wrap{max-width:none !important;width:100% !important;padding:0 !important}
+body:not(:has(.login-stage)) .appbar h1{font-size:.85rem !important;color:var(--muted) !important;text-transform:uppercase !important}
+body:not(:has(.login-stage)) #who{color:var(--ink) !important;font-weight:700 !important}
+
+/* AREA KONTEN KANAN + BANNER NAVY OTOMATIS */
+body:not(:has(.login-stage)) main#main{
+  grid-area:main !important;
+  max-width:none !important;
+  width:100% !important;
+  padding:24px 28px 70px !important;
+}
+body:not(:has(.login-stage)) main#main::before{
+  content:"SIPERLU BAWASLU KABUPATEN MALAKA — Kelola jadwal pendaftaran, verifikasi berkas calon pengawas, dan pemantauan wilayah secara real-time.";
+  display:block;
+  grid-column:1 / -1;
+  background:var(--navy-grad);
+  color:#fff;
+  padding:20px 24px;
+  border-radius:14px;
+  border-left:5px solid var(--gold);
+  font-weight:700;
+  font-size:.95rem;
+  margin-bottom:20px;
+  box-shadow:0 8px 20px rgba(13,30,58,.12);
+}
+
+/* GRID 3 KOLOM SEJAJAR UNTUK KATEGORI & PERIODE */
+body:not(:has(.login-stage)) main#main:has(#th_panwascam){
+  display:grid !important;
+  grid-template-columns:repeat(3,minmax(0,1fr)) !important;
+  gap:20px !important;
+  align-items:stretch !important;
+}
+body:not(:has(.login-stage)) main#main:has(#th_panwascam) > .card{
+  margin-bottom:0 !important;
+  display:flex !important;
+  flex-direction:column !important;
+  justify-content:space-between !important;
+}
+
+/* KARTU & TOMBOL MODERN */
+body:not(:has(.login-stage)) .card{
+  --cc:var(--c1);
+  border:1px solid var(--line) !important;
+  border-top:4px solid var(--cc) !important;
+  border-radius:14px !important;
+  padding:20px !important;
+  box-shadow:0 2px 10px rgba(15,23,42,.04) !important;
+}
+body:not(:has(.login-stage)) main#main > .card:nth-child(3n+2){--cc:var(--c2)}
+body:not(:has(.login-stage)) main#main > .card:nth-child(3n+3){--cc:var(--c3)}
+
+body:not(:has(.login-stage)) .btn{
+  background:var(--ok) !important;
+  color:#fff !important;
+  border-radius:10px !important;
+  box-shadow:0 2px 6px rgba(16,185,129,.25) !important;
+}
+body:not(:has(.login-stage)) .btn.alt{
+  background:#e2e8f0 !important;
+  color:#334155 !important;
+  box-shadow:none !important;
+}
+body:not(:has(.login-stage)) #tombolKeluar{
+  left:16px !important;
+  right:auto !important;
+  bottom:18px !important;
+  width:228px !important;
+  background:rgba(239,68,68,.2) !important;
+  color:#fca5a5 !important;
+  border:1px solid rgba(239,68,68,.35) !important;
+}
+
+/* RESPONSIF LAYAR HP */
+@media (max-width:920px){
+  body:not(:has(.login-stage)){display:block !important}
+  body:not(:has(.login-stage)) .navbar{margin-top:0 !important;background:var(--navy-mid) !important}
+  body:not(:has(.login-stage)) nav#nav{flex-direction:row !important}
+  body:not(:has(.login-stage)) main#main:has(#th_panwascam){grid-template-columns:1fr !important}
+  body:not(:has(.login-stage)) #tombolKeluar{left:auto !important;right:12px !important;width:auto !important;background:var(--navy-dark) !important;color:#fff !important}
+}
