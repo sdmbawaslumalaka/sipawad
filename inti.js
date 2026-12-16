@@ -15,7 +15,7 @@ async function ok(p){const r=await p; if(r.error) throw r.error; return r.data}
 function galat(e){
   const m = (e && e.message) || String(e);
   if (e && e.code === '23505') return 'Sudah terdaftar: NIK ini atau akun Anda sudah melamar di kategori tersebut.';
-  if (e && e.code === '23514') return 'Data tidak memenuhi aturan. Status "Lolos" butuh berkas online dan dokumen fisik terverifikasi.';
+  if (e && e.code === '23514') return 'Perubahan ditolak oleh aturan database. Periksa persyaratan verifikasi dokumen fisik atau aturan status pada database.';
   if (e && e.code === '42501') return 'Tidak diizinkan oleh database. Kemungkinan pendaftaran kategori ini sedang ditutup, atau peran akun Anda tidak sesuai.';
   if (/Invalid login credentials/i.test(m)) return 'Email atau kata sandi salah.';
   if (/Email not confirmed/i.test(m)) return 'Email belum diverifikasi. Buka email Anda dan klik tautan verifikasi.';
@@ -126,12 +126,21 @@ function kartuPelamar(x){
     '<div class="meta">Pendidikan: ' + esc(x.pendidikan) + (x.jurusan ? ', jurusan ' + esc(x.jurusan) : '') + '</div>' +
     (x.alamat ? '<div class="meta">Alamat domisili: ' + esc(x.alamat) + '</div>' : '') +
     (pengStr(x) ? '<div class="meta">Pengalaman: ' + esc(pengStr(x)) + '</div>' : '') + '<div class="meta">' + esc(wil(x)) + '</div>' +
-    '<div class="row" style="align-items:center;margin-top:8px"><label style="font-weight:400"><input type="checkbox" data-ch="ver" data-k="berkas_online" data-id="' + x.id + '"' + (x.berkas_online ? ' checked' : '') + '>Berkas online sesuai</label>' +
-    '<label style="font-weight:400"><input type="checkbox" data-ch="ver" data-k="dokumen_fisik" data-id="' + x.id + '"' + (x.dokumen_fisik ? ' checked' : '') + '>Dokumen fisik diterima</label>' +
+    '<div class="row" style="align-items:center;margin-top:8px"><label style="font-weight:400"><input type="checkbox" data-ch="ver" data-k="dokumen_fisik" data-id="' + x.id + '"' + (x.dokumen_fisik ? ' checked' : '') + '>Dokumen fisik diterima dan diverifikasi</label>' +
     '<select aria-label="Status ' + esc(x.nama) + '" data-ch="stat" data-id="' + x.id + '">' + opts(ST, x.status) + '</select></div>');
 }
-CH.ver = async el => { try { const r = await ok(sb.from('pelamar').update({[el.dataset.k]: el.checked}).eq('id', el.dataset.id).select('id')); if (!r.length) toast('Perubahan ditolak: Anda tidak berwenang atas pelamar ini.'); } catch (e) { toast(galat(e)); } tampil(); };
-CH.stat = async el => { try { const r = await ok(sb.from('pelamar').update({status: el.value}).eq('id', el.dataset.id).select('id')); if (!r.length) toast('Perubahan ditolak: Anda tidak berwenang atas pelamar ini.'); } catch (e) { toast(galat(e)); } tampil(); };
+CH.ver = async el => { try { const r = await ok(sb.from('pelamar').update({dokumen_fisik: el.checked}).eq('id', el.dataset.id).select('id')); if (!r.length) toast('Perubahan ditolak: Anda tidak berwenang atas pelamar ini.'); } catch (e) { toast(galat(e)); } tampil(); };
+CH.stat = async el => {
+  try {
+    if (el.value === 'Lolos') {
+      const x = await ok(sb.from('pelamar').select('dokumen_fisik').eq('id', el.dataset.id).single());
+      if (!x.dokumen_fisik) { toast('Status Lolos belum dapat diberikan. Verifikasi dokumen fisik terlebih dahulu.'); tampil(); return; }
+    }
+    const r = await ok(sb.from('pelamar').update({status: el.value}).eq('id', el.dataset.id).select('id'));
+    if (!r.length) toast('Perubahan ditolak: Anda tidak berwenang atas pelamar ini.');
+  } catch (e) { toast(galat(e)); }
+  tampil();
+};
 CH.k = el => { S.k = el.value; tampil(); };
 
 /* ---------- potensi kekosongan (pimpinan dan admin kabupaten) ---------- */
@@ -214,6 +223,6 @@ function warnai(){
 }
 new MutationObserver(warnai).observe($('main'), {childList: true, subtree: true});
 warnai();
-document.body.insertAdjacentHTML('beforeend', '<div class="foot">&copy; Bawaslu Kabupaten Malaka &middot; SI-PAWAD &mdash; Sistem Pengawas Pemilu Adhoc</div>');
+document.body.insertAdjacentHTML('beforeend', '<div class="foot">&copy; Bawaslu Kabupaten Malaka &middot; SIPERLU &mdash; Sistem Informasi Penerimaan Pengawas Pemilu</div>');
 
 mulai();
