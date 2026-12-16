@@ -67,6 +67,41 @@ h2.kat-panwascam{color:var(--c2)}h2.kat-panwasdesa{color:var(--c3)}h2.kat-ptps{c
 .foot{max-width:980px;margin:8px auto 70px;padding:0 16px;text-align:center;color:var(--muted);font-size:.8rem}
 @media (max-width:520px){.logo{width:58px}.kop-in{gap:10px}}
 .tbl{width:100%;border-collapse:collapse;font-size:.85rem}.tbl th,.tbl td{border-bottom:1px solid var(--line);padding:6px 8px;text-align:left}.tbl th{background:var(--soft)}
+
+/* Halaman sambutan sebelum login SIPERLU */
+body:has(.login-stage) .kop,body:has(.login-stage) .garis,body:has(.login-stage) .garis2,body:has(.login-stage) .appbar,body:has(.login-stage) .navbar{display:none}
+main:has(.login-stage){max-width:none;padding:24px clamp(14px,4vw,48px) 36px}
+.login-stage{max-width:1240px;margin:0 auto;min-height:540px;display:grid;grid-template-columns:minmax(0,1.12fr) minmax(320px,.88fr);gap:clamp(22px,4vw,56px);align-items:center;padding:clamp(20px,4vw,46px);border-radius:26px;background:linear-gradient(115deg,#071d49 0%,#0b3473 58%,#123f7d 100%);box-shadow:0 22px 55px rgba(8,31,72,.2);overflow:hidden;position:relative}
+.login-stage:before,.login-stage:after{content:"";position:absolute;border-radius:50%;pointer-events:none}
+.login-stage:before{width:330px;height:330px;border:1px solid rgba(255,255,255,.12);right:34%;top:-210px;box-shadow:0 0 0 28px rgba(255,255,255,.025),0 0 0 58px rgba(255,255,255,.02)}
+.login-stage:after{width:220px;height:220px;background:rgba(255,194,50,.08);left:-110px;bottom:-130px}
+.login-welcome{position:relative;z-index:1;color:#fff;max-width:650px}
+.login-kicker{display:inline-flex;align-items:center;gap:9px;color:#ffcf4a;font-size:.82rem;font-weight:800;letter-spacing:.12em;text-transform:uppercase}
+.login-kicker:before{content:"";width:34px;height:4px;border-radius:9px;background:#ffc52f}
+.login-welcome h2{font-size:clamp(2.25rem,5vw,4.3rem);line-height:1.04;letter-spacing:-.04em;margin:22px 0 16px;color:#fff}
+.login-welcome h2 span{color:#ffc52f}
+.login-welcome .lead{font-size:clamp(1rem,1.6vw,1.2rem);line-height:1.7;color:#dce8fb;max-width:580px;margin:0}
+.login-art{width:min(100%,520px);height:auto;margin-top:24px;filter:drop-shadow(0 18px 25px rgba(0,0,0,.16))}
+.login-panel{position:relative;z-index:1;background:#fff;color:#14264a;border-radius:22px;padding:clamp(22px,3vw,36px);box-shadow:0 18px 48px rgba(0,0,0,.2);width:100%;max-width:470px;justify-self:center}
+.login-emblem{width:62px;height:62px;display:grid;place-items:center;border-radius:18px;background:#f3f6fb;margin:0 auto 14px;color:#0b3473;font-size:1.8rem}
+.login-panel h2{text-align:center;color:#102b5b;font-size:1.65rem;margin:0 0 6px}
+.login-panel .login-sub{text-align:center;color:#6b7890;font-size:.9rem;margin:0 0 26px}
+.login-panel label{color:#253b60}.login-panel input{border:1px solid #dce3ed;border-radius:12px;padding:12px 14px;background:#fff;color:#182b4d}
+.login-panel input:focus{border-color:#174b91;box-shadow:0 0 0 3px rgba(23,75,145,.12)}
+.login-panel .btn{width:100%;background:linear-gradient(135deg,#0b285a,#164a91);border-radius:12px;padding:13px 16px;color:#fff;box-shadow:0 8px 18px rgba(11,40,90,.2)}
+.login-panel .lnk{color:#174b91}.login-panel p:last-child{text-align:center}
+/* Identitas visual SIPERLU: Malaka dan logo Kae Bunu sebagai watermark halus */
+.login-brandline{display:flex;align-items:center;justify-content:space-between;gap:16px;max-width:620px}
+.login-bawaslu{display:flex;align-items:center;gap:12px}.login-bawaslu img{width:56px;height:66px;object-fit:contain;background:#fff;border-radius:12px;padding:5px}
+.kaebunu-watermark{width:clamp(64px,8vw,104px);height:clamp(64px,8vw,104px);object-fit:contain;border-radius:50%;opacity:.18;filter:saturate(.72) brightness(1.12);mix-blend-mode:screen;flex:none}
+.login-tagline{display:inline-block;max-width:100%;margin:0 0 16px;padding:8px 16px;border-radius:999px;background:linear-gradient(90deg,#ffc52f,#f6ad20);color:#082653;font-size:clamp(.82rem,1.5vw,1.08rem);font-weight:800;line-height:1.35;box-shadow:0 5px 16px rgba(0,0,0,.12)}
+.login-welcome .lead{position:relative;z-index:2}
+.rumah-malaka{display:block;width:min(100%,560px);height:190px;object-fit:cover;object-position:center 58%;margin:22px 0 0;border-radius:16px;opacity:.88;box-shadow:0 14px 28px rgba(0,0,0,.2);-webkit-mask-image:linear-gradient(to bottom,#000 0%,#000 72%,transparent 100%);mask-image:linear-gradient(to bottom,#000 0%,#000 72%,transparent 100%)}
+.login-art{display:none}
+@media(max-width:820px){.login-brandline{justify-content:center}.login-bawaslu{justify-content:center}.kaebunu-watermark{width:68px;height:68px}.rumah-malaka{height:180px;max-width:520px;margin:20px auto 0}.login-tagline{border-radius:14px}}
+@media(max-width:820px){.login-stage{grid-template-columns:1fr;min-height:0;padding:24px 18px}.login-welcome{text-align:center;margin:auto}.login-kicker{justify-content:center}.login-welcome h2{font-size:2.5rem}.login-art{max-width:360px;margin:18px auto 0;display:block}.login-panel{max-width:520px}.login-stage:before{right:-100px}}
+@media(max-width:520px){main:has(.login-stage){padding:12px 10px 24px}.login-stage{border-radius:18px;gap:20px}.login-welcome h2{font-size:2.1rem}.login-welcome .lead{font-size:.95rem}.login-panel{padding:22px 18px}}
+
 </style>
 </head>
 <body>
@@ -76,7 +111,7 @@ h2.kat-panwascam{color:var(--c2)}h2.kat-panwasdesa{color:var(--c3)}h2.kat-ptps{c
     <div class="kop-t">
       <div class="big">BAWASLU</div>
       <div class="inst">Badan Pengawas Pemilihan Umum<br>Kabupaten Malaka</div>
-      <div class="alamat">Jl. Betun &ndash; Manumutin, Desa Umanen Lawalu &ndash; Kecamatan Malaka Tengah<br>E-mail: <a href="mailto:bawaslumalaka@gmail.com">bawaslumalaka@gmail.com</a> &middot; Website: <a href="http://malaka.bawaslu.go.id" target="_blank" rel="noopener">malaka.bawaslu.go.id</a> &middot; Kode Pos: 85762</div>
+      <div class="alamat">E-mail: <a href="mailto:bawaslumalaka@gmail.com">bawaslumalaka@gmail.com</a> &middot; Website: <a href="https://malaka.bawaslu.go.id" target="_blank" rel="noopener">malaka.bawaslu.go.id</a></div>
     </div>
   </div></div>
   <div class="garis"></div><div class="garis2"></div>
