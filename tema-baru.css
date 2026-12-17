@@ -369,3 +369,75 @@ body:not(:has(.login-stage)) main#main .card h3{
     width:100% !important;
   }
 }
+/* =========================================================
+   REVISI PENAJAMAN WARNA SIDEBAR, UKURAN FONT, & LEBAR KARTU
+   ========================================================= */
+
+/* 1. Perbesar Semua Ukuran Tulisan agar Jelas & Tidak Bikin Sakit Mata */
+body:not(:has(.login-stage)){
+  font-size:16.5px !important;
+  line-height:1.6 !important;
+}
+body:not(:has(.login-stage)) .card h2{
+  font-size:1.3rem !important;
+  color:#0f172a !important;
+}
+body:not(:has(.login-stage)) .card b{
+  font-size:1.15rem !important;
+  color:#0a2463 !important;
+}
+body:not(:has(.login-stage)) .meta{
+  font-size:14.5px !important;
+  color:#334155 !important;
+  line-height:1.55 !important;
+  margin-top:4px !important;
+}
+body:not(:has(.login-stage)) label{
+  font-size:14.5px !important;
+  color:#1e293b !important;
+}
+body:not(:has(.login-stage)) input,
+body:not(:has(.login-stage)) select,
+body:not(:has(.login-stage)) textarea{
+  font-size:15.5px !important;
+  padding:11px 14px !important;
+  color:#0f172a !important;
+}
+
+/* 2. Sidebar Kiri Lebih Tajam, Cerah, & Kontras Tinggi */
+body:not(:has(.login-stage)) .kop{
+  background:linear-gradient(180deg,#082056 0%,#12388a 60%,#1a49ab 100%) !important;
+  border-right:3px solid #f59e0b !important;
+  box-shadow:4px 0 18px rgba(8,32,86,.22) !important;
+}
+body:not(:has(.login-stage)) .kop-t .big{
+  font-size:1.25rem !important;
+  letter-spacing:.05em !important;
+}
+body:not(:has(.login-stage)) .kop-t .inst{
+  font-size:.82rem !important;
+  color:#fde047 !important;
+  letter-spacing:.03em !important;
+}
+body:not(:has(.login-stage)) nav#nav button{
+  font-size:15.5px !important;
+  padding:13px 16px !important;
+  color:#e2e8f0 !important;
+  border-radius:12px !important;
+}
+body:not(:has(.login-stage)) nav#nav button:hover{
+  background:rgba(255,255,255,.15) !important;
+  color:#ffffff !important;
+}
+body:not(:has(.login-stage)) nav#nav button[aria-selected="true"]{
+  background:linear-gradient(90deg,#f59e0b 0%,#fbbf24 100%) !important;
+  color:#091c3e !important;
+  font-weight:800 !important;
+  border-left:0 !important;
+  box-shadow:0 4px 14px rgba(245,158,11,.45) !important;
+}
+
+/* 3. Kartu Pelamar Mengisi Penuh Ruang Kosong ke Kanan Jika Hanya 1 Pelamar */
+body:not(:has(.login-stage)) main#main:has(#fs) > .card:nth-of-type(2):last-child{
+  grid-column:1 / -1 !important;
+}
