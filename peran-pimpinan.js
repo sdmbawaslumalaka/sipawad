@@ -19,13 +19,15 @@ V.pelamar = async () => {
 V.rekap = async () => {
   const r = await ok(sb.from('rekap_pelamar_pimpinan').select('nama,kategori,status,pendidikan,jenis_kelamin').eq('kategori', S.k));
   const total = r.length;
-  // Status Berkas diverifikasi dan Lolos menandakan verifikasi administrasi telah dilewati.
   const terverifikasi = r.filter(x => ['Berkas diverifikasi', 'Lolos'].includes(String(x.status || '').trim())).length;
+  const belumVerif = Math.max(0, total - terverifikasi);
+
   const pendidikan = new Map();
   r.forEach(x => {
     const label = String(x.pendidikan || 'Tidak diisi').trim() || 'Tidak diisi';
     pendidikan.set(label, (pendidikan.get(label) || 0) + 1);
   });
+
   const gender = {L:0, P:0, lainnya:0};
   r.forEach(x => {
     const g = String(x.jenis_kelamin || '').trim().toLowerCase();
@@ -33,21 +35,126 @@ V.rekap = async () => {
     else if (['p','perempuan','wanita'].includes(g)) gender.P++;
     else gender.lainnya++;
   });
+
   const persen = n => total ? (n * 100 / total) : 0;
-  const bar = (label, n) => {
-    const pct = persen(n);
-    return '<div class="item"><div style="display:flex;justify-content:space-between;gap:12px"><b>' + esc(label) + '</b><span>' + n + ' (' + pct.toFixed(1).replace('.', ',') + '%)</span></div><div style="height:10px;background:#e8edf2;border-radius:8px;overflow:hidden;margin-top:7px"><div style="height:100%;width:' + pct.toFixed(2) + '%;background:#2673b8;border-radius:8px"></div></div></div>';
-  };
-  const pendidikanHtml = [...pendidikan.entries()].sort((a,b) => b[1]-a[1] || a[0].localeCompare(b[0], 'id')).map(([label,n]) => bar(label,n)).join('');
-  const angka = (n,label) => '<div class="stat"><b>' + n + '</b><span>' + label + '</span></div>';
-  return card('<h2>Rekapitulasi Pelamar</h2>' + katSel(Object.keys(KAT)) +
-    '<p class="meta">Rekap kategori ' + esc(KAT[S.k]) + '. Persentase pendidikan dihitung dari seluruh pelamar pada kategori ini.</p>' +
-    '<div class="stats">' + angka(total,'Total pelamar') + angka(terverifikasi,'Terverifikasi administrasi') + '</div>' +
-    '<h3>Rekap pendidikan</h3>' + (pendidikanHtml || '<p class="meta">Belum ada data pendidikan.</p>') +
-    '<h3>Rekap jenis kelamin</h3>' +
-    '<div class="stats">' + angka(gender.L,'Laki-laki (L)') + angka(gender.P,'Perempuan (P)') + angka(total,'Total') + '</div>' +
-    (gender.lainnya ? '<p class="meta">Data jenis kelamin belum terpetakan: ' + gender.lainnya + ' orang.</p>' : '') +
-    '<p class="meta">Data diperbarui berdasarkan data pelamar yang tersedia saat halaman dibuka.</p>');
+  const pctL = persen(gender.L);
+  const pctP = persen(gender.P);
+
+  // Diagram Donat SVG (Laki-laki Biru #2563eb, Perempuan Emas #f59e0b)
+  const degL = (pctL / 100) * 360;
+  const degP = (pctP / 100) * 360;
+  const donatStyle = total > 0
+    ? `background: conic-gradient(#2563eb 0deg ${degL}deg, #f59e0b ${degL}deg ${degL + degP}deg, #cbd5e1 ${degL + degP}deg 360deg);`
+    : `background: #e2e8f0;`;
+
+  const pendidikanHtml = [...pendidikan.entries()]
+    .sort((a,b) => b[1]-a[1] || a[0].localeCompare(b[0], 'id'))
+    .map(([label, n]) => {
+      const pct = persen(n);
+      return `<div style="background:#f8fafc;border:1px solid #e2e8f0;border-radius:10px;padding:12px 14px;margin-bottom:10px;">
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;">
+          <strong style="color:#0f172a;font-size:0.95rem;">${esc(label)}</strong>
+          <span style="background:#dbeafe;color:#1d4ed8;font-weight:700;font-size:0.8rem;padding:2px 10px;border-radius:999px;">${n} orang (${pct.toFixed(1).replace('.', ',')}%)</span>
+        </div>
+        <div style="height:8px;background:#e2e8f0;border-radius:99px;overflow:hidden;">
+          <div style="height:100%;width:${pct.toFixed(2)}%;background:linear-gradient(90deg,#1d4ed8,#3b82f6);border-radius:99px;"></div>
+        </div>
+      </div>`;
+    }).join('');
+
+  return `
+    <!-- Kartu Header & Filter Kategori -->
+    <div class="card" style="border-top:4px solid #f59e0b;margin-bottom:18px;">
+      <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:12px;">
+        <div>
+          <h2 style="margin:0;">Rekapitulasi Pelamar</h2>
+          <p class="meta" style="margin:2px 0 0;">Ringkasan statistik pendaftaran dan keterwakilan kategori <b>${esc(KAT[S.k])}</b>.</p>
+        </div>
+        <div style="min-width:260px;">${katSel(Object.keys(KAT))}</div>
+      </div>
+    </div>
+
+    <!-- 3 Kartu Statistik Sejajar (Seperti SIPENA) -->
+    <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:16px;margin-bottom:18px;">
+      <div class="card" style="margin:0;border-top:4px solid #2563eb;">
+        <div style="font-size:0.85rem;font-weight:700;color:#475569;margin-bottom:6px;">Total Pelamar</div>
+        <div style="font-size:2.1rem;font-weight:800;color:#0f172a;line-height:1.1;">${total}</div>
+        <div class="meta" style="font-size:0.8rem !important;margin-top:6px;">Seluruh pelamar terdaftar</div>
+      </div>
+      <div class="card" style="margin:0;border-top:4px solid #10b981;">
+        <div style="font-size:0.85rem;font-weight:700;color:#475569;margin-bottom:6px;">Terverifikasi Administrasi</div>
+        <div style="font-size:2.1rem;font-weight:800;color:#047857;line-height:1.1;">${terverifikasi}</div>
+        <div class="meta" style="font-size:0.8rem !important;margin-top:6px;">Berkas diverifikasi / Lolos</div>
+      </div>
+      <div class="card" style="margin:0;border-top:4px solid #f59e0b;">
+        <div style="font-size:0.85rem;font-weight:700;color:#475569;margin-bottom:6px;">Belum Diverifikasi</div>
+        <div style="font-size:2.1rem;font-weight:800;color:#b45309;line-height:1.1;">${belumVerif}</div>
+        <div class="meta" style="font-size:0.8rem !important;margin-top:6px;">Menunggu proses pemeriksaan</div>
+      </div>
+    </div>
+
+    <!-- Bagian Tengah: 2 Kolom (Kiri Grafik Donat Gender, Kanan Rekap Pendidikan) -->
+    <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(320px,1fr));gap:18px;margin-bottom:18px;">
+      
+      <!-- Kolom Kiri: Grafik Donat Keterwakilan Gender -->
+      <div class="card" style="margin:0;border-top:4px solid #0d254c;display:flex;flex-direction:column;justify-content:space-between;">
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:16px;">
+          <h3 style="margin:0 !important;border:0 !important;padding:0 !important;">Keterwakilan Jenis Kelamin</h3>
+          <span style="background:#f1f5f9;color:#475569;font-size:0.75rem;font-weight:700;padding:3px 10px;border-radius:99px;">Real-Time</span>
+        </div>
+        
+        <div style="display:flex;align-items:center;justify-content:space-around;flex-wrap:wrap;gap:20px;my-auto;padding:10px 0;">
+          <!-- Lingkaran Donat -->
+          <div style="width:155px;height:155px;border-radius:50%;${donatStyle}display:flex;align-items:center;justify-content:center;position:relative;box-shadow:0 4px 12px rgba(0,0,0,0.08);">
+            <div style="width:105px;height:105px;border-radius:50%;background:#ffffff;display:flex;flex-direction:column;align-items:center;justify-content:center;">
+              <strong style="font-size:1.7rem;color:#0f172a;line-height:1;">${total}</strong>
+              <span style="font-size:0.78rem;color:#64748b;font-weight:600;">Pelamar</span>
+            </div>
+          </div>
+
+          <!-- Legenda Kanan Donat -->
+          <div style="space-y:10px;min-width:170px;">
+            <div style="display:flex;justify-content:space-between;align-items:center;gap:14px;margin-bottom:10px;">
+              <span style="display:flex;align-items:center;gap:8px;font-size:0.9rem;color:#334155;font-weight:600;">
+                <span style="width:12px;height:12px;border-radius:50%;background:#2563eb;display:inline-block;"></span> Laki-laki (L)
+              </span>
+              <strong style="color:#0f172a;font-size:0.95rem;">${gender.L} (${pctL.toFixed(0)}%)</strong>
+            </div>
+            <div style="display:flex;justify-content:space-between;align-items:center;gap:14px;margin-bottom:10px;">
+              <span style="display:flex;align-items:center;gap:8px;font-size:0.9rem;color:#334155;font-weight:600;">
+                <span style="width:12px;height:12px;border-radius:50%;background:#f59e0b;display:inline-block;"></span> Perempuan (P)
+              </span>
+              <strong style="color:#0f172a;font-size:0.95rem;">${gender.P} (${pctP.toFixed(0)}%)</strong>
+            </div>
+            ${gender.lainnya ? `<div style="font-size:0.8rem;color:#64748b;">Belum terpetakan: ${gender.lainnya}</div>` : ''}
+          </div>
+        </div>
+
+        <div style="margin-top:14px;padding-top:10px;border-top:1px solid #e2e8f0;font-size:0.82rem;font-weight:700;color:${pctP >= 30 ? '#047857' : '#b45309'};">
+          ${pctP >= 30 ? '✔ Keterwakilan Perempuan 30% Terpenuhi' : 'ℹ Keterwakilan Perempuan Saat Ini: ' + pctP.toFixed(1).replace('.', ',') + '% (Target Min. 30%)'}
+        </div>
+      </div>
+
+      <!-- Kolom Kanan: Rekap Jenjang Pendidikan -->
+      <div class="card" style="margin:0;border-top:4px solid #2563eb;">
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:16px;">
+          <h3 style="margin:0 !important;border:0 !important;padding:0 !important;">Rekap Jenjang Pendidikan</h3>
+          <span style="font-size:0.8rem;color:#2563eb;font-weight:700;">${pendidikan.size} Kategori</span>
+        </div>
+        ${pendidikanHtml || '<p class="meta">Belum ada data pendidikan.</p>'}
+      </div>
+
+    </div>
+
+    <!-- Banner Bawah (Seperti Footer Card SIPENA) -->
+    <div style="background:linear-gradient(95deg,#091c3e 0%,#13366d 65%,#1a468a 100%);color:#fff;border-radius:14px;padding:18px 24px;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:12px;box-shadow:0 6px 16px rgba(13,30,58,0.12);">
+      <div>
+        <div style="font-weight:800;font-size:0.95rem;color:#fbbf24;">Transparansi & Akuntabilitas Pengawasan Pemilu</div>
+        <div style="font-size:0.82rem;color:#cbd5e1;margin-top:2px;">Data rekapitulasi diperbarui secara otomatis berdasarkan basis data pendaftaran Bawaslu Kabupaten Malaka.</div>
+      </div>
+      <span style="background:rgba(255,255,255,0.12);border:1px solid rgba(255,255,255,0.2);padding:6px 14px;border-radius:8px;font-size:0.8rem;font-weight:700;">Kategori: ${esc(KAT[S.k])}</span>
+    </div>
+  `;
 };
 
 V.kuota = async () => {
