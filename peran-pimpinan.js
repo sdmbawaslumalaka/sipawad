@@ -84,7 +84,7 @@ CH.kdesa = el => { S.kdesa = el.value; tampil(); };
 V.kosong = async () => {
   const [r, pel, ks, ds] = await Promise.all([
     ok(sb.from('kekosongan_pelamar').select().eq('kategori', S.k)),
-    ok(sb.from('rekap_pelamar_pimpinan').select('status,kecamatan_id,desa_id,no_tps').eq('kategori', S.k)),
+    ok(sb.from('rekap_pelamar_pimpinan').select().eq('kategori', S.k)),
     ok(sb.from('kecamatan').select('id,nama').order('id')),
     ok(sb.from('desa').select('id,nama,kecamatan_id').order('nama'))
   ]);
@@ -92,28 +92,87 @@ V.kosong = async () => {
   const mapKec = new Map(ks.map(k => [String(k.id), k.nama]));
   const mapDesa = new Map(ds.map(d => [String(d.id), d.nama]));
 
-  // Saring data sesuai filter kecamatan / desa yang dipilih
+  // Saring data sesuai filter kecamatan / desa berdasarkan nama wilayah
   let list = r.filter(x => x.kuota != null);
   if (S.k !== 'panwascam' && S.kkec) {
     const namaK = mapKec.get(String(S.kkec));
-    list = list.filter(x => String(x.kecamatan_id || '') === String(S.kkec) || x.kecamatan === namaK);
+    list = list.filter(x => x.kecamatan === namaK);
   }
   if (S.k === 'ptps' && S.kdesa) {
     const namaD = mapDesa.get(String(S.kdesa));
-    list = list.filter(x => String(x.desa_id || '') === String(S.kdesa) || x.desa === namaD);
+    list = list.filter(x => x.desa === namaD);
   }
 
   let totKuota = 0, totPelamar = 0, totLulus = 0, totKosong = 0;
 
   const barisTabel = list.map(x => {
     const k = Number(x.kuota || 0);
-    // Hitung jumlah pelamar (non-ditolak) dan pelamar berstatus Lolos
+    // Cocokkan pelamar berdasarkan nama kecamatan, nama desa, dan nomor TPS
     const cocokPel = pel.filter(p => {
       if (String(p.status || '').trim() === 'Ditolak') return false;
-      if (S.k === 'panwascam') return String(p.kecamatan_id) === String(x.kecamatan_id) || mapKec.get(String(p.kecamatan_id)) === x.kecamatan;
-      if (S.k === 'panwasdesa') return String(p.desa_id) === String(x.desa_id) || mapDesa.get(String(p.desa_id)) === x.desa;
-      return (String(p.desa_id) === String(x.desa_id) || mapDesa.get(String(p.desa_id)) === x.desa) && Number(p.no_tps) === Number(x.no_tps);
+      const pKec = typeof p.kecamatan === 'object' ? p.kecamatan?.nama : p.kecamatan;
+      const pDesa = typeof p.desa === 'object' ? p.desa?.nama : p.desa;
+      if (S.k === 'panwascam') return pKec === x.kecamatan;
+      if (S.k === 'panwasdesa') return pKec === x.kecamatan && pDesa === x.desa;
+      return pKec === x.kecamatan && pDesa === x.desa && Number(p.no_tps) === Number(x.no_tps);
     });
+
+    const jmlPelamar = cocokPel.length || Number(x.terisi || 0);
+    const jmlLulus = cocokPel.filter(p => String(p.status || '').trim() === 'Lolos').length;
+    const kosong = Math.max(0, k - jmlLulus);
+
+    totKuota += k;
+    totPelamar += jmlPelamar;
+    totLulus += jmlLulus;
+    totKosong += kosong;
+
+    const wilLabel = S.k === 'panwascam' ? esc(x.kecamatan)
+      : S.k === 'panwasdesa' ? `<b>${esc(x.desa)}</b><div class="meta" style="font-size:12px!important">Kec. ${esc(x.kecamatan)}</div>`
+      : `<b>TPS ${esc(x.no_tps)}</b> — ${esc(x.desa)}<div class="meta" style="font-size:12px!important">Kec. ${esc(x.kecamatan)}</div>`;
+
+    const badgeKosong = kosong > 0
+      ? `<span class="chip tone-merah">Kurang ${kosong}</span>`
+      : `<span class="chip tone-hijau">Terpenuhi</span>`;
+
+    return `<tr>
+      <td>${wilLabel}</td>
+      <td><b>${k}</b></td>
+      <td>${jmlPelamar}</td>
+      <td><b style="color:#047857">${jmlLulus}</b></td>
+      <td>${badgeKosong}</td>
+    </tr>`;
+  }).join('');
+
+  const desaFiltered = S.kkec ? ds.filter(d => String(d.kecamatan_id) === String(S.kkec)) : ds;
+  const filterHtml = `<div class="row" style="margin-top:10px">
+    <div class="field"><label for="fk_kat">Kategori</label><select id="fk_kat" data-ch="k">${opts(Object.keys(KAT).map(k => [k, KAT[k]]), S.k)}</select></div>
+    ${S.k !== 'panwascam' ? `<div class="field"><label for="kkec">Filter Kecamatan</label><select id="kkec" data-ch="kkec"><option value="">Semua Kecamatan</option>${opts(ks.map(k => [k.id, k.nama]), S.kkec || '')}</select></div>` : ''}
+    ${S.k === 'ptps' ? `<div class="field"><label for="kdesa">Filter Desa/Kelurahan</label><select id="kdesa" data-ch="kdesa"><option value="">Semua Desa</option>${opts(desaFiltered.map(d => [d.id, d.nama]), S.kdesa || '')}</select></div>` : ''}
+  </div>`;
+
+  return card(`<h2>Potensi Kekosongan Pelamar</h2>${filterHtml}
+    <div class="stats" style="margin-top:14px">
+      <div class="stat"><b>${totKuota}</b><span>Kuota Ditetapkan</span></div>
+      <div class="stat"><b>${totPelamar}</b><span>Pelamar</span></div>
+      <div class="stat"><b>${totLulus}</b><span>Pelamar Lulus</span></div>
+      <div class="stat"><b>${totKosong}</b><span>Potensi Kosong</span></div>
+    </div>`) +
+    card(`<h3>Rincian Keterisian Per Wilayah</h3>
+      <div style="overflow-x:auto">
+        <table class="tbl">
+          <thead>
+            <tr>
+              <th>${S.k === 'panwascam' ? 'Kecamatan' : S.k === 'panwasdesa' ? 'Desa / Kelurahan' : 'Nomor TPS & Desa'}</th>
+              <th>Kuota Ditetapkan</th>
+              <th>Pelamar</th>
+              <th>Pelamar Lulus</th>
+              <th>Potensi Kosong</th>
+            </tr>
+          </thead>
+          <tbody>${barisTabel || '<tr><td colspan="5" class="meta">Belum ada kuota yang diatur untuk filter wilayah ini.</td></tr>'}</tbody>
+        </table>
+      </div>`);
+};
 
     const jmlPelamar = cocokPel.length || Number(x.terisi || 0);
     const jmlLulus = cocokPel.filter(p => String(p.status || '').trim() === 'Lolos').length;
