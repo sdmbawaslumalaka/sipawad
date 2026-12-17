@@ -151,3 +151,29 @@ A.pdfPimpinan = async el => {
     throw err;
   }
 };
+/* ----- FITUR PENCARIAN CEPAT NAMA / WILAYAH (PORTAL PIMPINAN) ----- */
+(function(){
+  const obs = new MutationObserver(() => {
+    const main = document.getElementById('main');
+    if (!main || document.getElementById('cari_cepat_pim')) return;
+    // Munculkan kotak cari hanya di tab Daftar Pelamar Pimpinan
+    if (document.querySelector('[data-act="pdfPimpinan"]')) {
+      const box = document.createElement('div');
+      box.className = 'field';
+      box.style.marginTop = '12px';
+      box.innerHTML = '<label for="cari_cepat_pim">Cari Cepat Pelamar (Nama, Desa, atau Kecamatan)</label>' +
+        '<input id="cari_cepat_pim" type="search" placeholder="Ketik nama pelamar atau nama desa/kecamatan...">';
+      const btnPdf = document.querySelector('[data-act="pdfPimpinan"]').parentElement;
+      if (btnPdf) btnPdf.insertAdjacentElement('afterend', box);
+
+      box.querySelector('input').addEventListener('input', function(e) {
+        const q = e.target.value.toLowerCase().trim();
+        main.querySelectorAll('.item').forEach(it => {
+          it.style.display = it.textContent.toLowerCase().includes(q) ? '' : 'none';
+        });
+      });
+    }
+  });
+  const m = document.getElementById('main');
+  if (m) obs.observe(m, { childList: true });
+})();
