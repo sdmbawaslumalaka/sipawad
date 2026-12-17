@@ -181,3 +181,35 @@ V.kosong = async () => {
     '<div class="stats"><div class="stat"><b>' + q + '</b><span>Kebutuhan</span></div><div class="stat"><b>' + t + '</b><span>Sudah ada pelamar</span></div><div class="stat"><b>' + (q - t) + '</b><span>Potensi kosong</span></div><div class="stat"><b>' + kurang.length + '</b><span>Wilayah kurang</span></div></div>') +
     card(kurang.length ? kurang.map(x => '<div class="item">' + esc([x.desa, x.kecamatan, x.no_tps ? 'TPS ' + x.no_tps : null].filter(Boolean).join(', ')) + ' <span class="chip">' + Number(x.terisi || 0) + ' dari ' + Number(x.kuota || 0) + '</span></div>').join('') : '<p class="okc">Semua wilayah sudah terpenuhi.</p>');
 };
+/* ----- FITUR PENCARIAN CEPAT NAMA / NIK (ADMIN KABUPATEN) ----- */
+(function(){
+  const obs = new MutationObserver(() => {
+    const main = document.getElementById('main');
+    if (!main || document.getElementById('cari_cepat_kab')) return;
+    // Munculkan kotak cari hanya di halaman Verifikasi Panwascam atau Pemantauan Pelamar
+    if (document.getElementById('vk') || document.getElementById('pk')) {
+      const box = document.createElement('div');
+      box.className = 'field';
+      box.style.marginTop = '12px';
+      box.innerHTML = '<label for="cari_cepat_kab">Cari Cepat Pelamar (Nama atau NIK)</label>' +
+        '<input id="cari_cepat_kab" type="search" placeholder="Ketik sebagian nama atau NIK pelamar...">';
+      const firstCard = main.querySelector('.card');
+      if (firstCard) firstCard.appendChild(box);
+
+      box.querySelector('input').addEventListener('input', function(e) {
+        const q = e.target.value.toLowerCase().trim();
+        // Saring kartu pelamar (tab Verifikasi Panwascam)
+        main.querySelectorAll(':scope > .card:not(:first-child)').forEach(c => {
+          if (c.querySelector('table')) return; // Jangan sembunyikan tabel rekap
+          c.style.display = c.textContent.toLowerCase().includes(q) ? '' : 'none';
+        });
+        // Saring baris daftar pelamar (tab Pemantauan Pelamar)
+        main.querySelectorAll('.item').forEach(it => {
+          it.style.display = it.textContent.toLowerCase().includes(q) ? '' : 'none';
+        });
+      });
+    }
+  });
+  const m = document.getElementById('main');
+  if (m) obs.observe(m, { childList: true });
+})();
