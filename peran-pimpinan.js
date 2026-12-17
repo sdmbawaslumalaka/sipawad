@@ -74,26 +74,26 @@ V.kosong = async () => {
 
   const mapKec = new Map(ks.map(k => [String(k.id), k.nama]));
   const mapDesa = new Map(ds.map(d => [String(d.id), d.nama]));
-  const isLulus = st => ['lolos', 'lulus'].includes(String(st || '').trim().toLowerCase());
+
+  // Mengenali seluruh status lulus dan menolak status tidak lolos/ditolak
+  const isLulus = st => {
+    const s = String(st || '').trim().toLowerCase();
+    if (!s || s.includes('tidak') || s.includes('tolak') || s.includes('tms')) return false;
+    return s.includes('lolos') || s.includes('lulus') || s.includes('memenuhi syarat') || s === 'ms';
+  };
 
   let list = r.filter(x => x.kuota != null || Number(x.terisi || 0) > 0);
-  let pelFiltered = pel.slice();
-
   if (S.k !== 'panwascam' && S.kkec) {
     const namaK = mapKec.get(String(S.kkec)) || '';
     list = list.filter(x => String(x.kecamatan || '').toLowerCase().includes(namaK.toLowerCase()));
-    pelFiltered = pelFiltered.filter(p => String(wil(p)).toLowerCase().includes(namaK.toLowerCase()));
   }
   if (S.k === 'ptps' && S.kdesa) {
     const namaD = mapDesa.get(String(S.kdesa)) || '';
     list = list.filter(x => String(x.desa || '').toLowerCase().includes(namaD.toLowerCase()));
-    pelFiltered = pelFiltered.filter(p => String(wil(p)).toLowerCase().includes(namaD.toLowerCase()));
   }
 
-  const totKuota = list.reduce((sum, x) => sum + (x.kuota != null ? Number(x.kuota) : 0), 0);
-  const totPelamar = pelFiltered.length;
-  const totLulus = pelFiltered.filter(p => isLulus(p.status)).length;
-  const totKosong = Math.max(0, totKuota - totLulus);
+  // Hitung setiap baris tabel terlebih dahulu, lalu jumlahkan ke kartu atas
+  let sumKuota = 0, sumPelamar = 0, sumLulus = 0, sumKosong = 0;
 
   const barisTabel = list.map(x => {
     const adaKuota = x.kuota != null;
@@ -101,16 +101,23 @@ V.kosong = async () => {
     const kecKey = String(x.kecamatan || '').toLowerCase().trim();
     const desaKey = String(x.desa || '').toLowerCase().trim();
 
-    const cocokPel = pelFiltered.filter(p => {
+    const cocokPel = pel.filter(p => {
       const w = String(wil(p) || '').toLowerCase();
       if (S.k === 'panwascam') return kecKey && w.includes(kecKey);
       if (S.k === 'panwasdesa') return kecKey && desaKey && w.includes(kecKey) && w.includes(desaKey);
-      return kecKey && desaKey && w.includes(kecKey) && w.includes(desaKey) && Number(p.no_tps) === Number(x.no_tps);
+      const tpsCocok = Number(p.no_tps) === Number(x.no_tps) || w.includes('tps ' + Number(x.no_tps));
+      return kecKey && desaKey && w.includes(kecKey) && w.includes(desaKey) && tpsCocok;
     });
 
     const jmlPelamar = cocokPel.length;
     const jmlLulus = cocokPel.filter(p => isLulus(p.status)).length;
     const kosong = adaKuota ? Math.max(0, k - jmlLulus) : 0;
+
+    // Akumulasi angka dari bawah ke atas (berlaku untuk Panwascam, PKD, dan PTPS)
+    sumKuota += k;
+    sumPelamar += jmlPelamar;
+    sumLulus += jmlLulus;
+    sumKosong += kosong;
 
     const wilLabel = S.k === 'panwascam' ? esc(x.kecamatan)
       : S.k === 'panwasdesa' ? `<b>${esc(x.desa)}</b><div class="meta" style="font-size:12px!important">Kec. ${esc(x.kecamatan)}</div>`
@@ -131,10 +138,10 @@ V.kosong = async () => {
 
   return card(`<h2>Potensi Kekosongan Pelamar</h2>${filterHtml}
     <div class="stats" style="margin-top:14px">
-      <div class="stat"><b>${totKuota}</b><span>Kuota Ditetapkan</span></div>
-      <div class="stat"><b>${totPelamar}</b><span>Pelamar</span></div>
-      <div class="stat"><b>${totLulus}</b><span>Pelamar Lulus</span></div>
-      <div class="stat"><b>${totKosong}</b><span>Potensi Kosong</span></div>
+      <div class="stat"><b>${sumKuota}</b><span>Kuota Ditetapkan</span></div>
+      <div class="stat"><b>${sumPelamar}</b><span>Pelamar</span></div>
+      <div class="stat"><b>${sumLulus}</b><span>Pelamar Lulus</span></div>
+      <div class="stat"><b>${sumKosong}</b><span>Potensi Kosong</span></div>
     </div>`) +
     card(`<h3>Rincian Keterisian Per Wilayah</h3><div style="overflow-x:auto"><table class="tbl"><thead><tr>
       <th>${S.k === 'panwascam' ? 'Kecamatan' : S.k === 'panwasdesa' ? 'Desa / Kelurahan' : 'Nomor TPS & Desa'}</th>
