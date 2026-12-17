@@ -16,7 +16,7 @@ V.pelamar = async () => {
 V.rekap = async () => {
   const r = await ok(sb.from('rekap_pelamar_pimpinan').select().eq('kategori', S.k));
   const total = r.length;
-  const terverifikasi = r.filter(x => ['Berkas diverifikasi', 'Lolos'].includes(String(x.status || '').trim())).length;
+  const terverifikasi = r.filter(x => ['Berkas diverifikasi', 'Lolos', 'Lulus'].includes(String(x.status || '').trim())).length;
   const belumVerif = Math.max(0, total - terverifikasi);
   const pendidikan = new Map(), gender = {L:0, P:0};
   let berpengalaman = 0, tidakBerpengalaman = 0;
@@ -72,39 +72,45 @@ V.kosong = async () => {
     ok(sb.from('desa').select('id,nama,kecamatan_id').order('nama'))
   ]);
 
-  const norm = s => String(s || '').toLowerCase().replace(/^(kecamatan|kec\.|desa|kelurahan|kel\.)\s+/i, '').trim();
   const mapKec = new Map(ks.map(k => [String(k.id), k.nama]));
   const mapDesa = new Map(ds.map(d => [String(d.id), d.nama]));
+  const isLulus = st => ['lolos', 'lulus'].includes(String(st || '').trim().toLowerCase());
 
   let list = r.filter(x => x.kuota != null || Number(x.terisi || 0) > 0);
+  let pelFiltered = pel.slice();
+
   if (S.k !== 'panwascam' && S.kkec) {
-    const namaK = norm(mapKec.get(String(S.kkec)));
-    list = list.filter(x => norm(x.kecamatan) === namaK);
+    const namaK = mapKec.get(String(S.kkec)) || '';
+    list = list.filter(x => String(x.kecamatan || '').toLowerCase().includes(namaK.toLowerCase()));
+    pelFiltered = pelFiltered.filter(p => String(wil(p)).toLowerCase().includes(namaK.toLowerCase()));
   }
   if (S.k === 'ptps' && S.kdesa) {
-    const namaD = norm(mapDesa.get(String(S.kdesa)));
-    list = list.filter(x => norm(x.desa) === namaD);
+    const namaD = mapDesa.get(String(S.kdesa)) || '';
+    list = list.filter(x => String(x.desa || '').toLowerCase().includes(namaD.toLowerCase()));
+    pelFiltered = pelFiltered.filter(p => String(wil(p)).toLowerCase().includes(namaD.toLowerCase()));
   }
 
-  let totKuota = 0, totPelamar = 0, totLulus = 0, totKosong = 0;
+  const totKuota = list.reduce((sum, x) => sum + (x.kuota != null ? Number(x.kuota) : 0), 0);
+  const totPelamar = pelFiltered.length;
+  const totLulus = pelFiltered.filter(p => isLulus(p.status)).length;
+  const totKosong = Math.max(0, totKuota - totLulus);
 
   const barisTabel = list.map(x => {
     const adaKuota = x.kuota != null;
     const k = adaKuota ? Number(x.kuota) : 0;
+    const kecKey = String(x.kecamatan || '').toLowerCase().trim();
+    const desaKey = String(x.desa || '').toLowerCase().trim();
 
-    const cocokPel = pel.filter(p => {
-      const pKec = norm(typeof p.kecamatan === 'object' ? p.kecamatan?.nama : p.kecamatan);
-      const pDesa = norm(typeof p.desa === 'object' ? p.desa?.nama : p.desa);
-      if (S.k === 'panwascam') return pKec === norm(x.kecamatan);
-      if (S.k === 'panwasdesa') return pKec === norm(x.kecamatan) && pDesa === norm(x.desa);
-      return pKec === norm(x.kecamatan) && pDesa === norm(x.desa) && Number(p.no_tps) === Number(x.no_tps);
+    const cocokPel = pelFiltered.filter(p => {
+      const w = String(wil(p) || '').toLowerCase();
+      if (S.k === 'panwascam') return kecKey && w.includes(kecKey);
+      if (S.k === 'panwasdesa') return kecKey && desaKey && w.includes(kecKey) && w.includes(desaKey);
+      return kecKey && desaKey && w.includes(kecKey) && w.includes(desaKey) && Number(p.no_tps) === Number(x.no_tps);
     });
 
     const jmlPelamar = cocokPel.length;
-    const jmlLulus = cocokPel.filter(p => String(p.status || '').trim().toLowerCase() === 'lolos').length;
+    const jmlLulus = cocokPel.filter(p => isLulus(p.status)).length;
     const kosong = adaKuota ? Math.max(0, k - jmlLulus) : 0;
-
-    totKuota += k; totPelamar += jmlPelamar; totLulus += jmlLulus; totKosong += kosong;
 
     const wilLabel = S.k === 'panwascam' ? esc(x.kecamatan)
       : S.k === 'panwasdesa' ? `<b>${esc(x.desa)}</b><div class="meta" style="font-size:12px!important">Kec. ${esc(x.kecamatan)}</div>`
@@ -135,7 +141,6 @@ V.kosong = async () => {
       <th>Kuota Ditetapkan</th><th>Pelamar</th><th>Pelamar Lulus</th><th>Potensi Kosong</th>
     </tr></thead><tbody>${barisTabel || '<tr><td colspan="5" class="meta">Belum ada kuota atau pelamar untuk filter wilayah ini.</td></tr>'}</tbody></table></div>`);
 };
-
 V.kuota = async () => {
   const [kec, desa, qk, qd] = await Promise.all([
     ok(sb.from('kecamatan').select('id,nama').order('id')),
