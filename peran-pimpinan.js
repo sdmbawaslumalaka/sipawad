@@ -17,17 +17,20 @@ V.pelamar = async () => {
 };
 
 V.rekap = async () => {
-  const r = await ok(sb.from('rekap_pelamar_pimpinan').select('nama,kategori,status,pendidikan,jenis_kelamin').eq('kategori', S.k));
+  // Mengambil juga kolom pengalaman_pemilu dan pengalaman_list untuk rekap pengalaman
+  const r = await ok(sb.from('rekap_pelamar_pimpinan').select('nama,kategori,status,pendidikan,jenis_kelamin,pengalaman_pemilu,pengalaman_list').eq('kategori', S.k));
   const total = r.length;
   const terverifikasi = r.filter(x => ['Berkas diverifikasi', 'Lolos'].includes(String(x.status || '').trim())).length;
   const belumVerif = Math.max(0, total - terverifikasi);
 
+  // 1. Hitung Rekap Pendidikan
   const pendidikan = new Map();
   r.forEach(x => {
     const label = String(x.pendidikan || 'Tidak diisi').trim() || 'Tidak diisi';
     pendidikan.set(label, (pendidikan.get(label) || 0) + 1);
   });
 
+  // 2. Hitung Rekap Gender
   const gender = {L:0, P:0, lainnya:0};
   r.forEach(x => {
     const g = String(x.jenis_kelamin || '').trim().toLowerCase();
@@ -36,16 +39,157 @@ V.rekap = async () => {
     else gender.lainnya++;
   });
 
+  // 3. Hitung Rekap Pengalaman Pemilu
+  let berpengalaman = 0;
+  let tidakBerpengalaman = 0;
+  r.forEach(x => {
+    const adaList = Array.isArray(x.pengalaman_list) && x.pengalaman_list.length > 0;
+    if (x.pengalaman_pemilu === true || adaList) berpengalaman++;
+    else tidakBerpengalaman++;
+  });
+
   const persen = n => total ? (n * 100 / total) : 0;
+
+  // --- Konfigurasi Donat 1: Gender ---
   const pctL = persen(gender.L);
   const pctP = persen(gender.P);
-
-  // Diagram Donat SVG (Laki-laki Biru #2563eb, Perempuan Emas #f59e0b)
   const degL = (pctL / 100) * 360;
   const degP = (pctP / 100) * 360;
-  const donatStyle = total > 0
+  const donatGender = total > 0
     ? `background: conic-gradient(#2563eb 0deg ${degL}deg, #f59e0b ${degL}deg ${degL + degP}deg, #cbd5e1 ${degL + degP}deg 360deg);`
     : `background: #e2e8f0;`;
+
+  // --- Konfigurasi Donat 2: Pendidikan ---
+  const warnaPend = ['#1d4ed8', '#10b981', '#f59e0b', '#7c3aed', '#0891b2', '#ef4444'];
+  const listPend = [...pendidikan.entries()].sort((a,b) => b[1]-a[1] || a[0].localeCompare(b[0], 'id'));
+  let sudutAwal = 0;
+  const segmenPend = [];
+  listPend.forEach(([label, n], idx) => {
+    const deg = (persen(n) / 100) * 360;
+    const warna = warnaPend[idx % warnaPend.length];
+    segmenPend.push(`${warna} ${sudutAwal}deg ${sudutAwal + deg}deg`);
+    sudutAwal += deg;
+  });
+  const donatPend = total > 0 && segmenPend.length
+    ? `background: conic-gradient(${segmenPend.join(', ')});`
+    : `background: #e2e8f0;`;
+
+  const legendaPendHtml = listPend.map(([label, n], idx) => {
+    const warna = warnaPend[idx % warnaPend.length];
+    const pct = persen(n);
+    return `<div style="display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:8px;">
+      <span style="display:flex;align-items:center;gap:8px;font-size:0.88rem;color:#334155;font-weight:600;">
+        <span style="width:11px;height:11px;border-radius:50%;background:${warna};display:inline-block;flex:none;"></span> ${esc(label)}
+      </span>
+      <strong style="color:#0f172a;font-size:0.9rem;">${n} (${pct.toFixed(0)}%)</strong>
+    </div>`;
+  }).join('');
+
+  // --- Konfigurasi Donat 3: Pengalaman Pemilu ---
+  const pctPeng = persen(berpengalaman);
+  const pctNonPeng = persen(tidakBerpengalaman);
+  const degPeng = (pctPeng / 100) * 360;
+  const donatPeng = total > 0
+    ? `background: conic-gradient(#10b981 0deg ${degPeng}deg, #64748b ${degPeng}deg 360deg);`
+    : `background: #e2e8f0;`;
+
+  // Helper Pembuat Lingkaran Donat
+  const buatDonat = (styleStr, angkaTengah, labelTengah) => `
+    <div style="width:140px;height:140px;border-radius:50%;${styleStr}display:flex;align-items:center;justify-content:center;margin:8px auto 16px;box-shadow:0 4px 12px rgba(0,0,0,0.08);">
+      <div style="width:94px;height:94px;border-radius:50%;background:#ffffff;display:flex;flex-direction:column;align-items:center;justify-content:center;">
+        <strong style="font-size:1.55rem;color:#0f172a;line-height:1;">${angkaTengah}</strong>
+        <span style="font-size:0.75rem;color:#64748b;font-weight:600;">${labelTengah}</span>
+      </div>
+    </div>`;
+
+  return `
+    <!-- Kartu Header & Filter Kategori -->
+    <div class="card" style="border-top:4px solid #f59e0b;margin-bottom:18px;">
+      <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:12px;">
+        <div>
+          <h2 style="margin:0;">Rekapitulasi Pelamar</h2>
+          <p class="meta" style="margin:2px 0 0;">Ringkasan statistik pendaftaran, pendidikan, dan pengalaman kategori <b>${esc(KAT[S.k])}</b>.</p>
+        </div>
+        <div style="min-width:260px;">${katSel(Object.keys(KAT))}</div>
+      </div>
+    </div>
+
+    <!-- 3 Kartu Statistik Utama di Bagian Atas -->
+    <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:16px;margin-bottom:18px;">
+      <div class="card" style="margin:0;border-top:4px solid #2563eb;">
+        <div style="font-size:0.85rem;font-weight:700;color:#475569;margin-bottom:6px;">Total Pelamar</div>
+        <div style="font-size:2.1rem;font-weight:800;color:#0f172a;line-height:1.1;">${total}</div>
+        <div class="meta" style="font-size:0.8rem !important;margin-top:6px;">Seluruh pelamar terdaftar</div>
+      </div>
+      <div class="card" style="margin:0;border-top:4px solid #10b981;">
+        <div style="font-size:0.85rem;font-weight:700;color:#475569;margin-bottom:6px;">Terverifikasi Administrasi</div>
+        <div style="font-size:2.1rem;font-weight:800;color:#047857;line-height:1.1;">${terverifikasi}</div>
+        <div class="meta" style="font-size:0.8rem !important;margin-top:6px;">Berkas diverifikasi / Lolos</div>
+      </div>
+      <div class="card" style="margin:0;border-top:4px solid #f59e0b;">
+        <div style="font-size:0.85rem;font-weight:700;color:#475569;margin-bottom:6px;">Belum Diverifikasi</div>
+        <div style="font-size:2.1rem;font-weight:800;color:#b45309;line-height:1.1;">${belumVerif}</div>
+        <div class="meta" style="font-size:0.8rem !important;margin-top:6px;">Menunggu proses pemeriksaan</div>
+      </div>
+    </div>
+
+    <!-- 3 DIAGRAM DONAT SEJAJAR: GENDER, PENDIDIKAN, & PENGALAMAN PEMILU -->
+    <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:18px;margin-bottom:18px;">
+      
+      <!-- Donat 1: Keterwakilan Jenis Kelamin -->
+      <div class="card" style="margin:0;border-top:4px solid #0d254c;display:flex;flex-direction:column;justify-content:space-between;">
+        <div>
+          <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
+            <h3 style="margin:0 !important;border:0 !important;padding:0 !important;">Jenis Kelamin</h3>
+            <span style="background:#eff6ff;color:#1d4ed8;font-size:0.72rem;font-weight:700;padding:2px 8px;border-radius:99px;">Gender</span>
+          </div>
+          ${buatDonat(donatGender, total, 'Pelamar')}
+          <div>
+            <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
+              <span style="display:flex;align-items:center;gap:8px;font-size:0.88rem;color:#334155;font-weight:600;">
+                <span style="width:11px;height:11px;border-radius:50%;background:#2563eb;display:inline-block;"></span> Laki-laki (L)
+              </span>
+              <strong style="color:#0f172a;font-size:0.9rem;">${gender.L} (${pctL.toFixed(0)}%)</strong>
+            </div>
+            <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
+              <span style="display:flex;align-items:center;gap:8px;font-size:0.88rem;color:#334155;font-weight:600;">
+                <span style="width:11px;height:11px;border-radius:50%;background:#f59e0b;display:inline-block;"></span> Perempuan (P)
+              </span>
+              <strong style="color:#0f172a;font-size:0.9rem;">${gender.P} (${pctP.toFixed(0)}%)</strong>
+            </div>
+          </div>
+        </div>
+        <div style="margin-top:12px;padding-top:10px;border-top:1px solid #e2e8f0;font-size:0.8rem;font-weight:700;color:${pctP >= 30 ? '#047857' : '#b45309'};">
+          ${pctP >= 30 ? '✔ Keterwakilan Perempuan 30% Terpenuhi' : 'ℹ Keterwakilan Perempuan: ' + pctP.toFixed(1).replace('.', ',') + '% (Min. 30%)'}
+        </div>
+      </div>
+
+      <!-- Donat 2: Jenjang Pendidikan -->
+      <div class="card" style="margin:0;border-top:4px solid #2563eb;display:flex;flex-direction:column;justify-content:space-between;">
+        <div>
+          <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
+            <h3 style="margin:0 !important;border:0 !important;padding:0 !important;">Jenjang Pendidikan</h3>
+            <span style="background:#eff6ff;color:#1d4ed8;font-size:0.72rem;font-weight:700;padding:2px 8px;border-radius:99px;">${pendidikan.size} Tingkat</span>
+          </div>
+          ${buatDonat(donatPend, total, 'Pelamar')}
+          <div>
+            ${legendaPendHtml || '<p class="meta">Belum ada data pendidikan.</p>'}
+          </div>
+        </div>
+        <div style="margin-top:12px;padding-top:10px;border-top:1px solid #e2e8f0;font-size:0.8rem;font-weight:600;color:#475569;">
+          Kualifikasi pendidikan terakhir pelamar
+        </div>
+      </div>
+
+      <!-- Donat 3: Pengalaman Kepemiluan -->
+      <div class="card" style="margin:0;border-top:4px solid #10b981;display:flex;flex-direction:column;justify-content:space-between;">
+        <div>
+          <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
+            <h3 style="margin:0 !important;border:0 !important;padding:0 !important;">Pengalaman Pemilu</h3>
+            <span style="background:#ecfdf5;color:#047857;font-size:0.72rem;font-weight:700;padding:2px 8px;border-radius:99px;">Rekam Jejak</span>
+          </div>
+          ${buatDonat(donatPeng, `${pctPeng.toFixed(0)}%`, 'Berpengalaman')}
+          <div>
 
   const pendidikanHtml = [...pendidikan.entries()]
     .sort((a,b) => b[1]-a[1] || a[0].localeCompare(b[0], 'id'))
