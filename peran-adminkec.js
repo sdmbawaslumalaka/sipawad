@@ -32,3 +32,31 @@ A.kirimLap = async el => {
   await ok(sb.from('laporan').insert({kecamatan_id: kec, kategori: k, periode: t.tahun, total: rows.length, diverifikasi: n('Berkas diverifikasi'), lolos: n('Lolos'), ditolak: n('Ditolak'), catatan: $('cat_' + k).value.trim() || null}));
   toast('Laporan terkirim ke admin kabupaten.'); tampil();
 };
+/* ----- FITUR PENCARIAN CEPAT NAMA / NIK (KHUSUS MENU PELAMAR ADMIN KECAMATAN) ----- */
+(function(){
+  const obs = new MutationObserver(() => {
+    const main = document.getElementById('main');
+    if (!main || document.getElementById('cari_cepat_kec')) return;
+
+    // Hanya munculkan kotak pencarian jika berada di menu Pelamar (memiliki id="fs")
+    if (document.getElementById('fs')) {
+      const box = document.createElement('div');
+      box.className = 'field';
+      box.style.marginTop = '12px';
+      box.innerHTML = '<label for="cari_cepat_kec">Cari Cepat Pelamar (Nama, NIK, atau Desa)</label>' +
+        '<input id="cari_cepat_kec" type="search" placeholder="Ketik sebagian nama, NIK, atau nama desa...">';
+
+      const firstCard = main.querySelector('.card');
+      if (firstCard) firstCard.appendChild(box);
+
+      box.querySelector('input').addEventListener('input', function(e) {
+        const q = e.target.value.toLowerCase().trim();
+        main.querySelectorAll(':scope > .card:not(:first-child)').forEach(c => {
+          c.style.display = c.textContent.toLowerCase().includes(q) ? '' : 'none';
+        });
+      });
+    }
+  });
+  const m = document.getElementById('main');
+  if (m) obs.observe(m, { childList: true });
+})();
