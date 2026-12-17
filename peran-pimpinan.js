@@ -60,94 +60,73 @@ V.rekap = async () => {
     `<div class="card" style="margin:0;border-top:4px solid #2563eb"><h3>Jenjang Pendidikan</h3>${donat(dPend, total, 'Pelamar')}${legPend || '<p class="meta">Belum ada data</p>'}</div>` +
     `<div class="card" style="margin:0;border-top:4px solid #10b981"><h3>Pengalaman Pemilu</h3>${donat(dPeng, pct(berpengalaman).toFixed(0)+'%', 'Pengalaman')}<div style="display:flex;justify-content:space-between;margin-bottom:6px;font-size:.88rem"><span><i style="display:inline-block;width:10px;height:10px;border-radius:50%;background:#10b981;margin-right:6px"></i>Berpengalaman</span><b>${berpengalaman} (${pct(berpengalaman).toFixed(0)}%)</b></div><div style="display:flex;justify-content:space-between;font-size:.88rem"><span><i style="display:inline-block;width:10px;height:10px;border-radius:50%;background:#64748b;margin-right:6px"></i>Tidak Berpengalaman</span><b>${tidakBerpengalaman} (${pct(tidakBerpengalaman).toFixed(0)}%)</b></div></div></div>`;
 };
-CH.k = el => { S.k = el.value; tampil(); };
-CH.kkec = el => { S.kkec = el.value; S.kdesa = ''; tampil(); };
-CH.kdesa = el => { S.kdesa = el.value; tampil(); };
-
-V.kosong = async () => {
-  const [r, pel, ks, ds] = await Promise.all([
-    ok(sb.from('kekosongan_pelamar').select().eq('kategori', S.k)),
-    ok(sb.from('rekap_pelamar_pimpinan').select().eq('kategori', S.k)),
+V.kuota = async () => {
+  const [kec, desa, qk, qd] = await Promise.all([
     ok(sb.from('kecamatan').select('id,nama').order('id')),
-    ok(sb.from('desa').select('id,nama,kecamatan_id').order('nama'))
+    ok(sb.from('desa').select('id,nama,kecamatan_id').order('kecamatan_id').order('nama')),
+    ok(sb.from('kuota_panwascam').select('kecamatan_id,kuota')),
+    ok(sb.from('kuota_panwasdesa').select('desa_id,kuota'))
   ]);
-
-  const mapKec = new Map(ks.map(k => [String(k.id), k.nama]));
-  const mapDesa = new Map(ds.map(d => [String(d.id), d.nama]));
-
-  // Mengenali seluruh status lulus dan menolak status tidak lolos/ditolak
-  const isLulus = st => {
-    const s = String(st || '').trim().toLowerCase();
-    if (!s || s.includes('tidak') || s.includes('tolak') || s.includes('tms')) return false;
-    return s.includes('lolos') || s.includes('lulus') || s.includes('memenuhi syarat') || s === 'ms';
-  };
-
-  let list = r.filter(x => x.kuota != null || Number(x.terisi || 0) > 0);
-  if (S.k !== 'panwascam' && S.kkec) {
-    const namaK = mapKec.get(String(S.kkec)) || '';
-    list = list.filter(x => String(x.kecamatan || '').toLowerCase().includes(namaK.toLowerCase()));
-  }
-  if (S.k === 'ptps' && S.kdesa) {
-    const namaD = mapDesa.get(String(S.kdesa)) || '';
-    list = list.filter(x => String(x.desa || '').toLowerCase().includes(namaD.toLowerCase()));
-  }
-
-  // Hitung setiap baris tabel terlebih dahulu, lalu jumlahkan ke kartu atas
-  let sumKuota = 0, sumPelamar = 0, sumLulus = 0, sumKosong = 0;
-
-  const barisTabel = list.map(x => {
-    const adaKuota = x.kuota != null;
-    const k = adaKuota ? Number(x.kuota) : 0;
-    const kecKey = String(x.kecamatan || '').toLowerCase().trim();
-    const desaKey = String(x.desa || '').toLowerCase().trim();
-
-    const cocokPel = pel.filter(p => {
-      const w = String(wil(p) || '').toLowerCase();
-      if (S.k === 'panwascam') return kecKey && w.includes(kecKey);
-      if (S.k === 'panwasdesa') return kecKey && desaKey && w.includes(kecKey) && w.includes(desaKey);
-      const tpsCocok = Number(p.no_tps) === Number(x.no_tps) || w.includes('tps ' + Number(x.no_tps));
-      return kecKey && desaKey && w.includes(kecKey) && w.includes(desaKey) && tpsCocok;
-    });
-
-    const jmlPelamar = cocokPel.length;
-    const jmlLulus = cocokPel.filter(p => isLulus(p.status)).length;
-    const kosong = adaKuota ? Math.max(0, k - jmlLulus) : 0;
-
-    // Akumulasi angka dari bawah ke atas (berlaku untuk Panwascam, PKD, dan PTPS)
-    sumKuota += k;
-    sumPelamar += jmlPelamar;
-    sumLulus += jmlLulus;
-    sumKosong += kosong;
-
-    const wilLabel = S.k === 'panwascam' ? esc(x.kecamatan)
-      : S.k === 'panwasdesa' ? `<b>${esc(x.desa)}</b><div class="meta" style="font-size:12px!important">Kec. ${esc(x.kecamatan)}</div>`
-      : `<b>TPS ${esc(x.no_tps)}</b> — ${esc(x.desa)}<div class="meta" style="font-size:12px!important">Kec. ${esc(x.kecamatan)}</div>`;
-
-    const badgeKosong = !adaKuota ? `<span class="chip tone-kuning">Kuota belum diatur</span>`
-      : kosong > 0 ? `<span class="chip tone-merah">Kurang ${kosong}</span>` : `<span class="chip tone-hijau">Terpenuhi</span>`;
-
-    return `<tr><td>${wilLabel}</td><td><b>${adaKuota ? k : '-'}</b></td><td>${jmlPelamar}</td><td><b style="color:#047857">${jmlLulus}</b></td><td>${badgeKosong}</td></tr>`;
-  }).join('');
-
-  const desaFiltered = S.kkec ? ds.filter(d => String(d.kecamatan_id) === String(S.kkec)) : ds;
-  const filterHtml = `<div class="row" style="margin-top:10px">
-    <div class="field"><label for="fk_kat">Kategori</label><select id="fk_kat" data-ch="k">${opts(Object.keys(KAT).map(k => [k, KAT[k]]), S.k)}</select></div>
-    ${S.k !== 'panwascam' ? `<div class="field"><label for="kkec">Filter Kecamatan</label><select id="kkec" data-ch="kkec"><option value="">Semua Kecamatan</option>${opts(ks.map(k => [k.id, k.nama]), S.kkec || '')}</select></div>` : ''}
-    ${S.k === 'ptps' ? `<div class="field"><label for="kdesa">Filter Desa/Kelurahan</label><select id="kdesa" data-ch="kdesa"><option value="">Semua Desa</option>${opts(desaFiltered.map(d => [d.id, d.nama]), S.kdesa || '')}</select></div>` : ''}
-  </div>`;
-
-  return card(`<h2>Potensi Kekosongan Pelamar</h2>${filterHtml}
-    <div class="stats" style="margin-top:14px">
-      <div class="stat"><b>${sumKuota}</b><span>Kuota Ditetapkan</span></div>
-      <div class="stat"><b>${sumPelamar}</b><span>Pelamar</span></div>
-      <div class="stat"><b>${sumLulus}</b><span>Pelamar Lulus</span></div>
-      <div class="stat"><b>${sumKosong}</b><span>Potensi Kosong</span></div>
-    </div>`) +
-    card(`<h3>Rincian Keterisian Per Wilayah</h3><div style="overflow-x:auto"><table class="tbl"><thead><tr>
-      <th>${S.k === 'panwascam' ? 'Kecamatan' : S.k === 'panwasdesa' ? 'Desa / Kelurahan' : 'Nomor TPS & Desa'}</th>
-      <th>Kuota Ditetapkan</th><th>Pelamar</th><th>Pelamar Lulus</th><th>Potensi Kosong</th>
-    </tr></thead><tbody>${barisTabel || '<tr><td colspan="5" class="meta">Belum ada kuota atau pelamar untuk filter wilayah ini.</td></tr>'}</tbody></table></div>`);
+  const nilaiK = [...new Set(qk.map(x => Number(x.kuota)))];
+  const kuotaUmum = (qk.length === kec.length && nilaiK.length === 1) ? String(nilaiK[0]) : '';
+  const mapD = new Map(qd.map(x => [String(x.desa_id), x.kuota]));
+  const namaK = new Map(kec.map(x => [String(x.id), x.nama]));
+  const barisD = desa.map(x => '<div class="item"><b>' + esc(x.nama) + '</b><div class="meta">Kecamatan ' + esc(namaK.get(String(x.kecamatan_id)) || '-') + '</div><div class="field"><label>Kuota PKD</label><input type="number" min="0" step="1" value="' + (mapD.has(String(x.id)) ? esc(mapD.get(String(x.id))) : '') + '" data-kuota="panwasdesa" data-id="' + x.id + '"><span class="meta">Tekan Enter untuk simpan</span></div></div>').join('');
+  return card('<h2>Pengaturan Kuota</h2><h3>Panwaslu Kecamatan</h3><p class="meta">Satu angka berlaku untuk semua ' + kec.length + ' kecamatan.</p><div class="field"><label for="kuota-panwascam-global">Kuota per kecamatan</label><input id="kuota-panwascam-global" type="number" min="0" step="1" value="' + esc(kuotaUmum) + '" data-kuota="panwascam-global"><span class="meta">Tekan Enter untuk menyimpan.</span></div><h3>Panwaslu Desa/Kelurahan (PKD)</h3>' + (barisD || '<p class="meta">Data desa tidak tersedia.</p>'));
 };
+
+async function simpanKuota(el) {
+  const raw = String(el.value).trim();
+  if (!/^\d+$/.test(raw)) { toast('Kuota harus bilangan bulat 0 atau lebih.'); return; }
+  const n = Number(raw); el.disabled = true;
+  try {
+    if (el.dataset.kuota === 'panwascam-global') {
+      const kec = await ok(sb.from('kecamatan').select('id'));
+      await ok(sb.from('kuota_panwascam').upsert(kec.map(x => ({kecamatan_id: x.id, kuota: n, updated_at: new Date().toISOString()})), {onConflict: 'kecamatan_id'}));
+      toast('Kuota Panwascam ' + n + ' diterapkan ke semua kecamatan.'); return;
+    }
+    await ok(sb.from('kuota_panwasdesa').upsert({desa_id: Number(el.dataset.id), kuota: n, updated_at: new Date().toISOString()}, {onConflict: 'desa_id'}));
+    toast('Kuota PKD disimpan: ' + n);
+  } finally { el.disabled = false; }
+}
+
+document.addEventListener('keydown', e => {
+  if (e.key === 'Enter' && e.target && e.target.matches && e.target.matches('input[data-kuota]')) {
+    e.preventDefault(); simpanKuota(e.target).catch(err => toast(galat(err)));
+  }
+});
+
+A.pdfPimpinan = async el => {
+  const kategori = el && el.dataset.kategori;
+  if (!KAT[kategori]) return;
+  const w = window.open('', '_blank');
+  if (!w) { toast('Izinkan pop-up untuk unduh PDF.'); return; }
+  w.document.write('<!doctype html><html><head><meta charset="utf-8"><title>Daftar Pelamar</title><style>body{font:12px Arial;margin:24px}h2,p{text-align:center;margin:4px}table{width:100%;border-collapse:collapse;margin-top:20px}th,td{border:1px solid #555;padding:6px;text-align:left}th{background:#eee}</style></head><body><h2>BAWASLU KABUPATEN MALAKA</h2><p>DAFTAR PELAMAR ' + esc(KAT[kategori].toUpperCase()) + '</p><div id="isi">Memuat...</div></body></html>');
+  w.document.close();
+  const data = await ok(sb.from('rekap_pelamar_pimpinan').select().eq('kategori', kategori).order('nama'));
+  const body = data.map((x,i) => '<tr><td>' + (i+1) + '</td><td>' + esc(x.nama) + '</td><td>' + esc(x.pendidikan + (x.jurusan ? ' / ' + x.jurusan : '')) + '</td><td>' + esc(x.agama || '-') + '</td><td>' + esc(pengStr(x) || '-') + '</td><td>' + esc(wil(x)) + '</td><td>' + esc(x.status || '-') + '</td></tr>').join('');
+  w.document.getElementById('isi').innerHTML = '<table><thead><tr><th>No</th><th>Nama</th><th>Pendidikan</th><th>Agama</th><th>Pengalaman</th><th>Wilayah</th><th>Status</th></tr></thead><tbody>' + (body || '<tr><td colspan="7">Kosong</td></tr>') + '</tbody></table>';
+  w.focus(); w.print();
+};
+
+(function(){
+  const obs = new MutationObserver(() => {
+    const main = document.getElementById('main');
+    if (!main || document.getElementById('cari_cepat_pim')) return;
+    if (document.querySelector('[data-act="pdfPimpinan"]')) {
+      const box = document.createElement('div');
+      box.className = 'field'; box.style.marginTop = '12px';
+      box.innerHTML = '<label for="cari_cepat_pim">Cari Cepat Pelamar (Nama, Desa, atau Kecamatan)</label><input id="cari_cepat_pim" type="search" placeholder="Ketik nama pelamar atau wilayah...">';
+      document.querySelector('[data-act="pdfPimpinan"]').parentElement.insertAdjacentElement('afterend', box);
+      box.querySelector('input').addEventListener('input', e => {
+        const q = e.target.value.toLowerCase().trim();
+        main.querySelectorAll('.item').forEach(it => it.style.display = it.textContent.toLowerCase().includes(q) ? '' : 'none');
+      });
+    }
+  });
+  const m = document.getElementById('main');
+  if (m) obs.observe(m, { childList: true });
+})();
 V.kuota = async () => {
   const [kec, desa, qk, qd] = await Promise.all([
     ok(sb.from('kecamatan').select('id,nama').order('id')),
