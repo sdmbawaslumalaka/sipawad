@@ -11,7 +11,7 @@ V.pelamar = async () => {
   if (S.fs) q = q.eq('status', S.fs);
   const r = await ok(q);
   return card('<h2>Pelamar Kecamatan ' + esc(S.kecNama || '') + '</h2><div class="row">' + katSel(['panwasdesa','ptps']) + statusSel('fs', 'fs', S.fs) + '</div>' +
-    '<p class="meta">Hanya pelamar Panwaslu Kel/Desa dan Pengawas TPS yang memilih Kecamatan ' + esc(S.kecNama || '') + ' yang tampil. Pelamar kecamatan lain tidak dapat dilihat atau diubah. Status "Lolos" hanya bisa diberikan setelah berkas online dan dokumen fisik sama-sama terverifikasi.</p>' +
+    '<p class="meta">Hanya pelamar Panwaslu Kel/Desa dan Pengawas TPS yang memilih Kecamatan ' + esc(S.kecNama || '') + ' yang tampil. Pelamar kecamatan lain tidak dapat dilihat atau diubah. Status "Lolos" hanya bisa diberikan setelah dokumen fisik diterima dan diverifikasi.</p>' +
     '<p class="meta"><b>' + r.length + '</b> pelamar</p>') +
     (r.length ? r.map(kartuPelamar).join('') : card('<p class="meta">Belum ada pelamar yang cocok dengan pilihan ini.</p>'));
 };
