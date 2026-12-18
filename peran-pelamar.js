@@ -261,115 +261,6 @@ document.addEventListener('change', e => {
         @page{size:A4 portrait;margin:6mm}
       </style></head><body>
 
-      <!-- BAGIAN 1: ARSIP PANITIA (DATA PELAMAR) -->
-      <table class="kop"><tr>
-        <td style="width:54px"><img src="${logoSrc}" width="44" height="52" alt="Logo Bawaslu"></td>
-        <td>
-          <div style="font:bold 16pt Georgia,serif;color:#8b1a1a;letter-spacing:1.5px;line-height:1">BAWASLU</div>
-          <div style="font:bold 9pt Arial,sans-serif;text-transform:uppercase;margin-top:1px">Badan Pengawas Pemilihan Umum Kabupaten Malaka</div>
-          <div style="font:7.4pt Arial,sans-serif;color:#444">SIPERLU &middot; Sistem Informasi Penerimaan Pengawas Pemilu &middot; malaka.bawaslu.go.id</div>
-        </td>
-      </tr></table>
-      <div class="garis-kop"></div>
-
-      <div class="head-row">
-        <div class="judul">
-          <div class="bagian-tag">Bagian 1 &mdash; Arsip Panitia Penerimaan (Diserahkan Bersama Map Berkas Fisik)</div>
-          <h2>Tanda Bukti Pendaftaran Online Calon Pengawas Pemilu</h2>
-          <div class="noreg">Nomor Pendaftaran: ${esc(noReg)}</div>
-        </div>
-        <div class="kotak-foto">Tempel Pas Foto Warna<br>3 x 4<br>di sini</div>
-      </div>
-
-      <table class="bio">
-        <tr><td class="lbl">Posisi / Periode</td><td><b>${esc(KAT[x.kategori] || x.kategori)} &mdash; Periode ${esc(x.periode)}</b></td></tr>
-        <tr><td class="lbl">Wilayah Penempatan</td><td>${esc(wilayahDaftar || '-')}</td></tr>
-        <tr><td class="lbl">NIK</td><td>${esc(x.nik)}</td></tr>
-        <tr><td class="lbl">Nama Lengkap</td><td><b>${esc(x.nama)}</b></td></tr>
-        <tr><td class="lbl">Tempat, Tgl Lahir</td><td>${esc(ttl || '-')} ${x.umur_daftar != null ? '(' + x.umur_daftar + ' tahun)' : ''}</td></tr>
-        <tr><td class="lbl">Jenis Kelamin / Agama</td><td>${x.jenis_kelamin === 'L' ? 'Laki-laki' : 'Perempuan'} / ${esc(x.agama || '-')}</td></tr>
-        <tr><td class="lbl">Pendidikan Terakhir</td><td>${esc(x.pendidikan + (x.jurusan ? ' - ' + x.jurusan : ''))}</td></tr>
-        <tr><td class="lbl">Alamat Domisili</td><td>${esc(x.alamat || '-')}</td></tr>
-        <tr><td class="lbl">Pengalaman Pemilu</td><td>${esc(pengStr(x) || 'Tidak ada')}</td></tr>
-        <tr><td class="lbl">Waktu Pendaftaran</td><td>${esc(tglDaftar)}</td></tr>
-      </table>
-
-      <table class="ttd-kanan">
-        <tr>
-          <td style="width:58%;font-size:7.8pt;color:#334155">
-            <i>* Pelamar wajib menempelkan pas foto warna 3x4 dan menyerahkan lembar Bagian 1 ini beserta seluruh berkas fisik ke Sekretariat Panitia Penerimaan.</i>
-          </td>
-          <td style="width:42%;text-align:center">
-            Malaka, ${esc(tglCetak)}<br>Pendaftar,<br><br><br>
-            <b>( ${esc(x.nama)} )</b>
-          </td>
-        </tr>
-      </table>
-
-      <!-- BATAS GARIS GUNTING -->
-      <div class="potong"><span>&#9986; &nbsp; GUNTING DI SINI (BAGIAN BAWAH DIBAWA KEMBALI OLEH PENDAFTAR) &nbsp; &#9986;</span></div>
-
-      <!-- BAGIAN 2: DAFTAR CEKLIST PEMERIKSAAN KELENGKAPAN BERKAS (LAMPIRAN VI) -->
-      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:3px">
-        <div>
-          <div class="bagian-tag">Bagian 2 &mdash; Tanda Terima Berkas (Pegangan Pendaftar &middot; Lampiran VI)</div>
-          <div style="font-weight:bold;font-size:9.4pt;color:#0d254c">DAFTAR CEKLIST PEMERIKSAAN KELENGKAPAN BERKAS</div>
-        </div>
-        <div class="noreg">${esc(noReg)}</div>
-      </div>
-
-      <div style="font-size:8.2pt;margin-bottom:4px;background:#f8fafc;padding:3px 6px;border:1px solid #cbd5e1">
-        Nama: <b>${esc(x.nama)}</b> &nbsp;|&nbsp; NIK: <b>${esc(x.nik)}</b> &nbsp;|&nbsp; Posisi: <b>${esc(KAT[x.kategori] || x.kategori)}</b> (${esc(wilayahDaftar || '-')})
-      </div>
-
-      <table class="cek">
-        <thead>
-          <tr>
-            <th rowspan="2">No</th>
-            <th rowspan="2">Dokumen</th>
-            <th colspan="2">Kelengkapan</th>
-            <th colspan="2">Memenuhi Syarat / Tidak</th>
-          </tr>
-          <tr>
-            <th>Ada</th>
-            <th>Tidak ada</th>
-            <th>MS</th>
-            <th>TMS</th>
-          </tr>
-        </thead>
-        <tbody>${barisBerkas}</tbody>
-      </table>
-
-      <table class="ttd-kanan">
-        <tr>
-          <td style="width:56%;font-size:7.4pt;color:#334155;line-height:1.3">
-            <b>Catatan:</b><br>
-            1) Lembar tanda terima ini diberikan kepada pendaftar setelah pemeriksaan berkas.<br>
-    w.document.write(`<!doctype html><html><head><meta charset="utf-8"><title>Bukti Pendaftaran - ${esc(x.nama)}</title>
-      <style>
-        *{box-sizing:border-box}
-        body{font-family:Arial,sans-serif;font-size:8.7pt;color:#111;margin:7mm 10mm;line-height:1.25}
-        .kop{width:100%;border-collapse:collapse}
-        .kop td{border:none;vertical-align:middle;padding:0}
-        .garis-kop{border-top:2.5px solid #c62828;border-bottom:1.2px solid #c9a15a;height:2px;margin:3px 0 6px}
-        .bagian-tag{font-size:7.4pt;font-weight:bold;text-transform:uppercase;color:#475569;letter-spacing:0.3px}
-        .head-row{display:flex;justify-content:space-between;align-items:flex-start;gap:8px;margin-bottom:5px}
-        .judul h2{margin:1px 0 3px;font-size:10.2pt;text-transform:uppercase}
-        .noreg{display:inline-block;padding:2px 8px;border:1.5px solid #0d254c;font-weight:bold;font-size:8.5pt;background:#f8fafc}
-        .kotak-foto{width:25mm;height:32mm;border:1.5px dashed #64748b;display:flex;align-items:center;justify-content:center;text-align:center;font-size:7pt;color:#64748b;padding:3px;flex:none}
-        table.bio{width:100%;border-collapse:collapse;margin-bottom:5px}
-        table.bio td{padding:2.5px 5px;border:1px solid #94a3b8;vertical-align:top}
-        table.bio td.lbl{width:27%;background:#f1f5f9;font-weight:bold}
-        .ttd-kanan{width:100%;border-collapse:collapse;margin-top:2px}
-        .ttd-kanan td{border:none;padding:1px 2px;vertical-align:top}
-        .potong{margin:7px 0;border-top:1.5px dashed #334155;text-align:center;position:relative;height:6px}
-        .potong span{background:#fff;padding:0 8px;font-size:7.5pt;color:#334155;position:relative;top:-7px;font-weight:bold}
-        table.cek{width:100%;border-collapse:collapse;margin:4px 0 5px}
-        table.cek th,table.cek td{border:1px solid #475569;padding:2.5px 5px;font-size:8pt;vertical-align:middle}
-        table.cek th{background:#cbd5e1;font-weight:bold;text-align:center}
-        @page{size:A4 portrait;margin:6mm}
-      </style></head><body>
-
       <table class="kop"><tr>
         <td style="width:54px"><img src="${logoSrc}" width="44" height="52" alt="Logo Bawaslu"></td>
         <td>
@@ -445,7 +336,6 @@ document.addEventListener('change', e => {
         </thead>
         <tbody>${barisBerkas}</tbody>
       </table>
-
       <table class="ttd-kanan">
         <tr>
           <td style="width:56%;font-size:7.4pt;color:#334155;line-height:1.3">
