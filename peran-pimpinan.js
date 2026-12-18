@@ -60,6 +60,7 @@ V.rekap = async () => {
     `<div class="card" style="margin:0;border-top:4px solid #2563eb"><h3>Jenjang Pendidikan</h3>${donat(dPend, total, 'Pelamar')}${legPend || '<p class="meta">Belum ada data</p>'}</div>` +
     `<div class="card" style="margin:0;border-top:4px solid #10b981"><h3>Pengalaman Pemilu</h3>${donat(dPeng, pct(berpengalaman).toFixed(0)+'%', 'Pengalaman')}<div style="display:flex;justify-content:space-between;margin-bottom:6px;font-size:.88rem"><span><i style="display:inline-block;width:10px;height:10px;border-radius:50%;background:#10b981;margin-right:6px"></i>Berpengalaman</span><b>${berpengalaman} (${pct(berpengalaman).toFixed(0)}%)</b></div><div style="display:flex;justify-content:space-between;font-size:.88rem"><span><i style="display:inline-block;width:10px;height:10px;border-radius:50%;background:#64748b;margin-right:6px"></i>Tidak Berpengalaman</span><b>${tidakBerpengalaman} (${pct(tidakBerpengalaman).toFixed(0)}%)</b></div></div></div>`;
 };
+
 V.kuota = async () => {
   const [kec, desa, qk, qd] = await Promise.all([
     ok(sb.from('kecamatan').select('id,nama').order('id')),
@@ -96,84 +97,52 @@ document.addEventListener('keydown', e => {
   }
 });
 
+
 A.pdfPimpinan = async el => {
   const kategori = el && el.dataset.kategori;
   if (!KAT[kategori]) return;
-  const w = window.open('', '_blank');
-  if (!w) { toast('Izinkan pop-up untuk unduh PDF.'); return; }
-  w.document.write('<!doctype html><html><head><meta charset="utf-8"><title>Daftar Pelamar</title><style>body{font:12px Arial;margin:24px}h2,p{text-align:center;margin:4px}table{width:100%;border-collapse:collapse;margin-top:20px}th,td{border:1px solid #555;padding:6px;text-align:left}th{background:#eee}</style></head><body><h2>BAWASLU KABUPATEN MALAKA</h2><p>DAFTAR PELAMAR ' + esc(KAT[kategori].toUpperCase()) + '</p><div id="isi">Memuat...</div></body></html>');
-  w.document.close();
-  const data = await ok(sb.from('rekap_pelamar_pimpinan').select().eq('kategori', kategori).order('nama'));
-  const body = data.map((x,i) => '<tr><td>' + (i+1) + '</td><td>' + esc(x.nama) + '</td><td>' + esc(x.pendidikan + (x.jurusan ? ' / ' + x.jurusan : '')) + '</td><td>' + esc(x.agama || '-') + '</td><td>' + esc(pengStr(x) || '-') + '</td><td>' + esc(wil(x)) + '</td><td>' + esc(x.status || '-') + '</td></tr>').join('');
-  w.document.getElementById('isi').innerHTML = '<table><thead><tr><th>No</th><th>Nama</th><th>Pendidikan</th><th>Agama</th><th>Pengalaman</th><th>Wilayah</th><th>Status</th></tr></thead><tbody>' + (body || '<tr><td colspan="7">Kosong</td></tr>') + '</tbody></table>';
-  w.focus(); w.print();
-};
+  toast('Menyiapkan laporan daftar pelamar...');
 
-(function(){
-  const obs = new MutationObserver(() => {
-    const main = document.getElementById('main');
-    if (!main || document.getElementById('cari_cepat_pim')) return;
-    if (document.querySelector('[data-act="pdfPimpinan"]')) {
-      const box = document.createElement('div');
-      box.className = 'field'; box.style.marginTop = '12px';
-      box.innerHTML = '<label for="cari_cepat_pim">Cari Cepat Pelamar (Nama, Desa, atau Kecamatan)</label><input id="cari_cepat_pim" type="search" placeholder="Ketik nama pelamar atau wilayah...">';
-      document.querySelector('[data-act="pdfPimpinan"]').parentElement.insertAdjacentElement('afterend', box);
-      box.querySelector('input').addEventListener('input', e => {
-        const q = e.target.value.toLowerCase().trim();
-        main.querySelectorAll('.item').forEach(it => it.style.display = it.textContent.toLowerCase().includes(q) ? '' : 'none');
-      });
-    }
-  });
-  const m = document.getElementById('main');
-  if (m) obs.observe(m, { childList: true });
-})();
-V.kuota = async () => {
-  const [kec, desa, qk, qd] = await Promise.all([
-    ok(sb.from('kecamatan').select('id,nama').order('id')),
-    ok(sb.from('desa').select('id,nama,kecamatan_id').order('kecamatan_id').order('nama')),
-    ok(sb.from('kuota_panwascam').select('kecamatan_id,kuota')),
-    ok(sb.from('kuota_panwasdesa').select('desa_id,kuota'))
+  const [data, kt] = await Promise.all([
+    ok(sb.from('rekap_pelamar_pimpinan').select().eq('kategori', kategori).order('nama')),
+    ok(sb.from('periode_kategori').select('tahun').eq('kategori', kategori).maybeSingle())
   ]);
-  const nilaiK = [...new Set(qk.map(x => Number(x.kuota)))];
-  const kuotaUmum = (qk.length === kec.length && nilaiK.length === 1) ? String(nilaiK[0]) : '';
-  const mapD = new Map(qd.map(x => [String(x.desa_id), x.kuota]));
-  const namaK = new Map(kec.map(x => [String(x.id), x.nama]));
-  const barisD = desa.map(x => '<div class="item"><b>' + esc(x.nama) + '</b><div class="meta">Kecamatan ' + esc(namaK.get(String(x.kecamatan_id)) || '-') + '</div><div class="field"><label>Kuota PKD</label><input type="number" min="0" step="1" value="' + (mapD.has(String(x.id)) ? esc(mapD.get(String(x.id))) : '') + '" data-kuota="panwasdesa" data-id="' + x.id + '"><span class="meta">Tekan Enter untuk simpan</span></div></div>').join('');
-  return card('<h2>Pengaturan Kuota</h2><h3>Panwaslu Kecamatan</h3><p class="meta">Satu angka berlaku untuk semua ' + kec.length + ' kecamatan.</p><div class="field"><label for="kuota-panwascam-global">Kuota per kecamatan</label><input id="kuota-panwascam-global" type="number" min="0" step="1" value="' + esc(kuotaUmum) + '" data-kuota="panwascam-global"><span class="meta">Tekan Enter untuk menyimpan.</span></div><h3>Panwaslu Desa/Kelurahan (PKD)</h3>' + (barisD || '<p class="meta">Data desa tidak tersedia.</p>'));
-};
 
-async function simpanKuota(el) {
-  const raw = String(el.value).trim();
-  if (!/^\d+$/.test(raw)) { toast('Kuota harus bilangan bulat 0 atau lebih.'); return; }
-  const n = Number(raw); el.disabled = true;
-  try {
-    if (el.dataset.kuota === 'panwascam-global') {
-      const kec = await ok(sb.from('kecamatan').select('id'));
-      await ok(sb.from('kuota_panwascam').upsert(kec.map(x => ({kecamatan_id: x.id, kuota: n, updated_at: new Date().toISOString()})), {onConflict: 'kecamatan_id'}));
-      toast('Kuota Panwascam ' + n + ' diterapkan ke semua kecamatan.'); return;
-    }
-    await ok(sb.from('kuota_panwasdesa').upsert({desa_id: Number(el.dataset.id), kuota: n, updated_at: new Date().toISOString()}, {onConflict: 'desa_id'}));
-    toast('Kuota PKD disimpan: ' + n);
-  } finally { el.disabled = false; }
-}
-
-document.addEventListener('keydown', e => {
-  if (e.key === 'Enter' && e.target && e.target.matches && e.target.matches('input[data-kuota]')) {
-    e.preventDefault(); simpanKuota(e.target).catch(err => toast(galat(err)));
-  }
-});
-
-A.pdfPimpinan = async el => {
-  const kategori = el && el.dataset.kategori;
-  if (!KAT[kategori]) return;
   const w = window.open('', '_blank');
   if (!w) { toast('Izinkan pop-up untuk unduh PDF.'); return; }
-  w.document.write('<!doctype html><html><head><meta charset="utf-8"><title>Daftar Pelamar</title><style>body{font:12px Arial;margin:24px}h2,p{text-align:center;margin:4px}table{width:100%;border-collapse:collapse;margin-top:20px}th,td{border:1px solid #555;padding:6px;text-align:left}th{background:#eee}</style></head><body><h2>BAWASLU KABUPATEN MALAKA</h2><p>DAFTAR PELAMAR ' + esc(KAT[kategori].toUpperCase()) + '</p><div id="isi">Memuat...</div></body></html>');
+
+  const logoSrc = document.getElementById('logoKop') ? document.getElementById('logoKop').src : new URL('logo-bawaslu.png', location.href).href;
+  const tgl = new Date().toLocaleDateString('id-ID', {weekday:'long', day:'numeric', month:'long', year:'numeric'});
+  const periodeTeks = kt && kt.tahun ? ` &middot; Periode ${kt.tahun}` : '';
+
+  const kop = `<table style="width:100%;border-collapse:collapse;border:none;margin-bottom:0"><tr>
+    <td style="border:none;width:85px;vertical-align:middle;padding:0"><img src="${logoSrc}" width="68" height="80" alt="Logo Bawaslu"></td>
+    <td style="border:none;vertical-align:middle;padding:0">
+      <div style="font:bold 24pt Georgia,serif;color:#8b1a1a;letter-spacing:2px;line-height:1">BAWASLU</div>
+      <div style="font:bold 11pt Arial,sans-serif;text-transform:uppercase;margin-top:3px">Badan Pengawas Pemilihan Umum<br>Kabupaten Malaka</div>
+      <div style="font:8.5pt Arial,sans-serif;color:#444;margin-top:2px">Laporan Rekapitulasi Rekrutmen &middot; Website: malaka.bawaslu.go.id</div>
+    </td></tr></table>
+    <div style="border-top:3px solid #c62828;border-bottom:1.5px solid #c9a15a;height:2px;margin:6px 0 14px"></div>`;
+
+  const body = data.map((x,i) => '<tr><td>' + (i+1) + '</td><td><b>' + esc(x.nama) + '</b></td><td>' + esc(x.pendidikan + (x.jurusan ? ' / ' + x.jurusan : '')) + '</td><td>' + esc(x.agama || '-') + '</td><td>' + esc(pengStr(x) || '-') + '</td><td>' + esc(wil(x)) + '</td><td><b>' + esc(x.status || '-') + '</b></td></tr>').join('');
+
+  w.document.write(`<!doctype html><html><head><meta charset="utf-8"><title>Daftar Pelamar ${esc(KAT[kategori])}</title>
+    <style>
+      body{font-family:Arial,sans-serif;font-size:10pt;margin:14mm}
+      h2{margin:0 0 4px;font-size:12pt;text-transform:uppercase}
+      p.sub{margin:0 0 12px;font-size:9.5pt;color:#333}
+      table.data{width:100%;border-collapse:collapse}
+      table.data th,table.data td{border:1px solid #444;padding:6px;text-align:left;font-size:9pt;vertical-align:top}
+      table.data th{background:#e2e8f0;font-weight:bold}
+      @page{size:A4 landscape;margin:10mm}
+    </style></head>
+    <body>${kop}
+    <h2>Daftar Pelamar ${esc(KAT[kategori])}</h2>
+    <p class="sub">Kabupaten Malaka${periodeTeks} &middot; Dicetak: ${tgl} &middot; Total: ${data.length} orang</p>
+    <table class="data"><thead><tr><th>No</th><th>Nama</th><th>Pendidikan</th><th>Agama</th><th>Pengalaman</th><th>Wilayah</th><th>Status</th></tr></thead><tbody>${body || '<tr><td colspan="7">Kosong</td></tr>'}</tbody></table>
+    <script>window.onload=function(){setTimeout(function(){window.focus();window.print();},300);};<\/script>
+    </body></html>`);
   w.document.close();
-  const data = await ok(sb.from('rekap_pelamar_pimpinan').select().eq('kategori', kategori).order('nama'));
-  const body = data.map((x,i) => '<tr><td>' + (i+1) + '</td><td>' + esc(x.nama) + '</td><td>' + esc(x.pendidikan + (x.jurusan ? ' / ' + x.jurusan : '')) + '</td><td>' + esc(x.agama || '-') + '</td><td>' + esc(pengStr(x) || '-') + '</td><td>' + esc(wil(x)) + '</td><td>' + esc(x.status || '-') + '</td></tr>').join('');
-  w.document.getElementById('isi').innerHTML = '<table><thead><tr><th>No</th><th>Nama</th><th>Pendidikan</th><th>Agama</th><th>Pengalaman</th><th>Wilayah</th><th>Status</th></tr></thead><tbody>' + (body || '<tr><td colspan="7">Kosong</td></tr>') + '</tbody></table>';
-  w.focus(); w.print();
 };
 
 (function(){
