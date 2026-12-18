@@ -194,3 +194,120 @@ A.pdfPimpinan = async el => {
   const m = document.getElementById('main');
   if (m) obs.observe(m, { childList: true });
 })();
+
+
+/* ===== PEMBARUAN TAB KEKOSONGAN & FILTER WILAYAH (PKD & PTPS) ===== */
+CH.k = el => { S.k = el.value; S.kkec = ''; S.kdesa = ''; tampil(); };
+CH.kkec = el => { S.kkec = el.value; S.kdesa = ''; tampil(); };
+CH.kdesa = el => { S.kdesa = el.value; tampil(); };
+
+V.kosong = async () => {
+  const katAktif = S.k || 'panwascam';
+  const isCam = katAktif === 'panwascam';
+  const isTps = katAktif === 'ptps';
+  const isPkd = !isCam && !isTps;
+
+  const [r, pel, ks, ds] = await Promise.all([
+    ok(sb.from('kekosongan_pelamar').select().eq('kategori', katAktif)),
+    ok(sb.from('rekap_pelamar_pimpinan').select().eq('kategori', katAktif)),
+    ok(sb.from('kecamatan').select('id,nama').order('id')),
+    ok(sb.from('desa').select('id,nama,kecamatan_id').order('nama'))
+  ]);
+
+  const norm = s => String(s || '').toLowerCase().replace(/^(kecamatan|kec\.|desa|kelurahan|kel\.)\s+/i, '').trim();
+  const mapKec = new Map(ks.map(k => [String(k.id), k.nama]));
+  const mapDesa = new Map(ds.map(d => [String(d.id), d.nama]));
+
+  const parsePel = p => {
+    const teksWil = String(wil(p) || '');
+    const parts = teksWil.split(/[,·|-]/).map(s => norm(s));
+    const pKec = norm(typeof p.kecamatan === 'object' ? p.kecamatan?.nama : p.kecamatan);
+    const pDesa = norm(typeof p.desa === 'object' ? p.desa?.nama : p.desa);
+    const mTps = teksWil.match(/\btps\s*0*(\d+)\b/i);
+    const pTps = p.no_tps != null ? Number(p.no_tps) : (mTps ? Number(mTps[1]) : null);
+    return { raw: p, parts, teksLower: teksWil.toLowerCase(), pKec, pDesa, pTps };
+  };
+
+  const pelParsed = pel.map(parsePel);
+
+  const cocokWilayah = (pObj, kecTarget, desaTarget, tpsTarget) => {
+    const kN = norm(kecTarget);
+    const dN = norm(desaTarget);
+    const kecOk = pObj.pKec ? (pObj.pKec === kN) : (pObj.parts.includes(kN) || pObj.teksLower.includes(kN));
+    if (isCam) return kecOk;
+    const desaOk = pObj.pDesa ? (pObj.pDesa === dN) : (pObj.parts.includes(dN) || pObj.teksLower.includes(dN));
+    if (isPkd) return kecOk && desaOk;
+    return kecOk && desaOk && pObj.pTps === Number(tpsTarget);
+  };
+
+  let list = r.filter(x => x.kuota != null || Number(x.terisi || 0) > 0);
+
+  pelParsed.forEach(pObj => {
+    const sudahAda = list.some(x => cocokWilayah(pObj, x.kecamatan, x.desa, x.no_tps));
+    if (!sudahAda) {
+      const kecObj = ks.find(k => cocokWilayah(pObj, k.nama, '', null) || pObj.parts.includes(norm(k.nama)));
+      const desaObj = ds.find(d => (!kecObj || String(d.kecamatan_id) === String(kecObj.id)) && (pObj.pDesa === norm(d.nama) || pObj.parts.includes(norm(d.nama))));
+      list.push({
+        kecamatan: kecObj ? kecObj.nama : (pObj.pKec || '-'),
+        desa: desaObj ? desaObj.nama : (pObj.pDesa || '-'),
+        no_tps: pObj.pTps,
+        kuota: isTps ? 1 : null,
+        terisi: 1
+      });
+    }
+  });
+
+  if (!isCam && S.kkec) {
+    const namaK = norm(mapKec.get(String(S.kkec)));
+    list = list.filter(x => norm(x.kecamatan) === namaK);
+  }
+  if (isTps && S.kdesa) {
+    const namaD = norm(mapDesa.get(String(S.kdesa)));
+    list = list.filter(x => norm(x.desa) === namaD);
+  }
+
+  let sumKuota = 0, sumPelamar = 0, sumLulus = 0;
+
+  const barisTabel = list.map(x => {
+    const adaKuota = x.kuota != null;
+    const k = adaKuota ? Number(x.kuota) : 0;
+    const cocokPel = pelParsed.filter(pObj => cocokWilayah(pObj, x.kecamatan, x.desa, x.no_tps));
+
+    const jmlPelamar = Math.max(cocokPel.length, Number(x.terisi || 0));
+    const hitungLolos = cocokPel.filter(pObj => ['lolos', 'lulus'].includes(String(pObj.raw.status || '').trim().toLowerCase())).length;
+    const jmlLulus = hitungLolos > 0 ? hitungLolos : Number(x.terisi || 0);
+    const kosong = adaKuota ? Math.max(0, k - jmlLulus) : 0;
+
+    sumKuota += k; sumPelamar += jmlPelamar; sumLulus += jmlLulus;
+
+    const wilLabel = isCam ? esc(x.kecamatan)
+      : isPkd ? `<b>${esc(x.desa)}</b><div class="meta" style="font-size:12px!important">Kec. ${esc(x.kecamatan)}</div>`
+      : `<b>TPS ${esc(x.no_tps || '-')}</b> — ${esc(x.desa)}<div class="meta" style="font-size:12px!important">Kec. ${esc(x.kecamatan)}</div>`;
+
+    const badgeKosong = !adaKuota ? `<span class="chip tone-kuning">Kuota belum diatur</span>`
+      : kosong > 0 ? `<span class="chip tone-merah">Kurang ${kosong}</span>` : `<span class="chip tone-hijau">Terpenuhi</span>`;
+
+    return `<tr><td>${wilLabel}</td><td><b>${adaKuota ? k : '-'}</b></td><td>${jmlPelamar}</td><td><b style="color:#047857">${jmlLulus}</b></td><td>${badgeKosong}</td></tr>`;
+  }).join('');
+
+  const sumKosong = Math.max(0, sumKuota - sumLulus);
+  const desaFiltered = S.kkec ? ds.filter(d => String(d.kecamatan_id) === String(S.kkec)) : ds;
+
+  const filterHtml = `<div class="row" style="margin-top:10px">
+    <div class="field"><label for="fk_kat">Kategori</label><select id="fk_kat" data-ch="k">${opts(Object.keys(KAT).map(k => [k, KAT[k]]), katAktif)}</select></div>
+    ${!isCam ? `<div class="field"><label for="kkec">Filter Kecamatan</label><select id="kkec" data-ch="kkec"><option value="">Semua Kecamatan</option>${opts(ks.map(k => [k.id, k.nama]), S.kkec || '')}</select></div>` : ''}
+    ${isTps ? `<div class="field"><label for="kdesa">Filter Desa/Kelurahan</label><select id="kdesa" data-ch="kdesa"><option value="">Semua Desa</option>${opts(desaFiltered.map(d => [d.id, d.nama]), S.kdesa || '')}</select></div>` : ''}
+  </div>`;
+
+  return card(`<h2>Potensi Kekosongan Pelamar</h2>${filterHtml}
+    <div class="stats" style="margin-top:14px">
+      <div class="stat"><b>${sumKuota}</b><span>Kuota Ditetapkan</span></div>
+      <div class="stat"><b>${sumPelamar}</b><span>Pelamar</span></div>
+      <div class="stat"><b>${sumLulus}</b><span>Pelamar Lulus</span></div>
+      <div class="stat"><b>${sumKosong}</b><span>Potensi Kosong</span></div>
+    </div>`) +
+    card(`<h3>Rincian Keterisian Per Wilayah</h3><div style="overflow-x:auto"><table class="tbl"><thead><tr>
+      <th>${isCam ? 'Kecamatan' : isPkd ? 'Desa / Kelurahan' : 'Nomor TPS & Desa'}</th>
+      <th>Kuota Ditetapkan</th><th>Pelamar</th><th>Pelamar Lulus</th><th>Potensi Kosong</th>
+    </tr></thead><tbody>${barisTabel || '<tr><td colspan="5" class="meta">Belum ada kuota atau pelamar untuk filter wilayah ini.</td></tr>'}</tbody></table></div>`);
+};
