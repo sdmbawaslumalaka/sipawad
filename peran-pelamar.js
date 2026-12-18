@@ -60,3 +60,103 @@ function formDaftar(){
     (F.kategori === 'ptps' ? '<div class="field"><label for="f_tps">Nomor TPS yang dilamar</label><select id="f_tps" data-f="tps">' + opts(tp, F.tps) + '</select></div>' : '') + '</div>' +
     '<button class="btn" data-act="kirimDaftar">Kirim pendaftaran</button>');
 }
+V.daftar = async () => { await muatDaftar(); return formDaftar(); };
+V.saya = async () => {
+  const r = await ok(sb.from('pelamar').select('*, desa(nama), kecamatan(nama)').order('created_at', {ascending:false}));
+  return card('<h2>Lamaran saya</h2>' + (r.length ? r.map(x => '<div class="item"><b>' + KAT[x.kategori] + '</b> &middot; periode ' + x.periode + '<div class="meta">' + esc(wil(x)) + '</div>' + (pengStr(x) ? '<div class="meta">Pengalaman: ' + esc(pengStr(x)) + '</div>' : '') + '<span class="chip">' + esc(x.status) + '</span></div>').join('') : '<p class="meta">Belum ada lamaran.</p>'));
+};
+A.kirimDaftar = async () => {
+  const nik = String(F.nik || '').replace(/\D/g, '');
+  if (nik.length !== 16 || !String(F.nama || '').trim()) { toast('Isi NIK (16 digit) dan nama lengkap.'); return; }
+  if (!F.tl.trim()) { toast('Isi tempat lahir.'); return; }
+  const u = umurDari(F.tgl);
+  if (u === '' || u < 17 || u > 80) { toast('Isi tanggal lahir dengan benar.'); return; }
+  if (!F.agama) { toast('Pilih agama.'); return; }
+  if (!F.jurusan.trim()) { toast('Isi jurusan pendidikan.'); return; }
+  if (!F.alamat.trim()) { toast('Isi alamat domisili.'); return; }
+  const pl = F.peng === 'Ya' ? F.pl.filter(p => p.t.trim() || p.y) : [];
+  for (const p of pl) {
+    const y = parseInt(p.y, 10);
+    if (!p.t.trim() || !(y >= 1990 && y <= 2100)) { toast('Lengkapi pengalaman: isi jabatan/lembaga dan tahun (1990 sampai 2100) pada setiap baris, atau hapus barisnya.'); return; }
+  }
+  if (F.peng === 'Ya' && !pl.length) { toast('Isi minimal satu pengalaman, atau ubah pilihan menjadi Tidak.'); return; }
+  const pengalaman_list = pl.map(p => ({pengalaman: p.t.trim(), tahun: parseInt(p.y, 10)}));
+  const kt = (C.kat || []).find(k => k.kategori === F.kategori);
+  await ok(sb.from('pelamar').insert({
+    nik, nama: F.nama.trim(), jenis_kelamin: F.jk, pendidikan: F.pend, jurusan: F.jurusan.trim(),
+    tempat_lahir: F.tl.trim(), tanggal_lahir: F.tgl, agama: F.agama, alamat: F.alamat.trim(),
+    pengalaman_pemilu: pengalaman_list.length > 0, pengalaman_list,
+    kategori: F.kategori, periode: kt.tahun, kecamatan_id: +F.kec,
+    desa_id: F.kategori === 'panwascam' ? null : +F.desa, no_tps: F.kategori === 'ptps' ? +F.tps : null
+  }));
+  F.nik = ''; F.nama = ''; F.peng = 'Tidak'; F.pl = [{t:'',y:''}];
+  F.tl = ''; F.tgl = ''; F.agama = ''; F.jurusan = ''; F.alamat = '';
+  toast('Pendaftaran terkirim. Pantau statusnya di tab "Lamaran saya".');
+  S.tab = 'saya'; tampil();
+};
+A.tambahPeng = async () => { if (F.pl.length < 10) F.pl.push({t:'',y:''}); $('main').innerHTML = formDaftar(); };
+A.hapusPeng = async el => { F.pl.splice(+el.dataset.i, 1); if (!F.pl.length) F.pl.push({t:'',y:''}); $('main').innerHTML = formDaftar(); };
+
+document.addEventListener('input', e => {
+  const d = e.target.dataset || {};
+  if (d.f) F[d.f] = e.target.value;
+  else if (d.pl !== undefined && F.pl[+d.pl]) F.pl[+d.pl][d.pk] = e.target.value;
+});
+document.addEventListener('change', e => {
+  const t = e.target;
+  if (t.dataset && t.dataset.rr && S.tab === 'daftar') $('main').innerHTML = formDaftar();
+});
+
+/* ===== KOTAK PENGUMUMAN RESMI DI SISI KANAN FORMULIR PELAMAR ===== */
+(function(){
+  const tampilkanPengumuman = () => {
+    const main = document.getElementById('main');
+    const formCard = main && main.querySelector('.card');
+    if (!formCard || !document.getElementById('f_kategori') || document.getElementById('box_pengumuman_pelamar')) return;
+
+    main.style.display = 'grid';
+    main.style.gridTemplateColumns = window.innerWidth > 960 ? 'minmax(0, 1.65fr) minmax(320px, 1fr)' : '1fr';
+    main.style.gap = '22px';
+    main.style.alignItems = 'start';
+
+    formCard.style.maxWidth = 'none';
+    formCard.style.marginBottom = '0';
+
+    const infoCard = document.createElement('div');
+    infoCard.id = 'box_pengumuman_pelamar';
+    infoCard.className = 'card';
+    infoCard.style.margin = '0';
+    infoCard.style.position = window.innerWidth > 960 ? 'sticky' : 'static';
+    infoCard.style.top = '88px';
+    infoCard.style.background = 'linear-gradient(180deg, #fffbeb 0%, #ffffff 100%)';
+    infoCard.style.border = '2px solid #f59e0b';
+    infoCard.style.borderTop = '6px solid #0d254c';
+    infoCard.style.boxShadow = '0 10px 25px rgba(13, 37, 76, 0.1)';
+
+    infoCard.innerHTML = '<div style="display:flex;align-items:center;gap:12px;margin-bottom:14px;padding-bottom:12px;border-bottom:2px dashed #fcd34d;">' +
+      '<div style="width:44px;height:44px;border-radius:12px;background:#0d254c;color:#fbbf24;display:flex;align-items:center;justify-content:center;font-size:1.4rem;font-weight:900;flex:none;">!</div>' +
+      '<div><div style="font-size:0.78rem;font-weight:800;letter-spacing:0.06em;color:#b45309;text-transform:uppercase;">Perhatian Calon Pengawas</div>' +
+      '<h2 style="margin:0;font-size:1.35rem !important;color:#0d254c !important;line-height:1.2;">PENGUMUMAN PENTING</h2></div></div>' +
+      '<div style="font-size:1.08rem;line-height:1.65;color:#1e293b;font-weight:500;">' +
+      '<p style="margin:0 0 14px;">Setelah Anda selesai mengisi dan mengirim formulir pendaftaran ini, Anda <strong style="color:#b91c1c;background:#fee2e2;padding:2px 6px;border-radius:6px;">WAJIB MEMBAWA BERKAS FISIK</strong> ke Sekretariat Panitia Penerimaan untuk dilakukan proses verifikasi dokumen.</p>' +
+      '<p style="margin:0 0 16px;">Anda dapat memantau status penerimaan berkas dan perkembangan tahapan pendaftaran secara berkala melalui menu <strong style="color:#0d254c;text-decoration:underline;">Lamaran saya</strong> di sebelah kiri.</p></div>' +
+      '<div style="background:#0d254c;color:#fff;padding:12px 14px;border-radius:10px;font-size:0.88rem;line-height:1.45;">' +
+      '<strong style="color:#fbbf24;display:block;margin-bottom:2px;">Berlaku untuk Seluruh Kategori:</strong>Panwaslu Kecamatan, Panwaslu Kelurahan/Desa (PKD), dan Pengawas TPS.</div>';
+
+    main.appendChild(infoCard);
+  };
+
+  const mainEl = document.getElementById('main');
+  if (mainEl) {
+    new MutationObserver(tampilkanPengumuman).observe(mainEl, { childList: true });
+    tampilkanPengumuman();
+  }
+  window.addEventListener('resize', () => {
+    const main = document.getElementById('main');
+    const box = document.getElementById('box_pengumuman_pelamar');
+    if (main && box) {
+      main.style.gridTemplateColumns = window.innerWidth > 960 ? 'minmax(0, 1.65fr) minmax(320px, 1fr)' : '1fr';
+      box.style.position = window.innerWidth > 960 ? 'sticky' : 'static';
+    }
+  });
+})();
