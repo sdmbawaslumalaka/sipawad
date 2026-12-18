@@ -60,3 +60,120 @@ A.kirimLap = async el => {
   const m = document.getElementById('main');
   if (m) obs.observe(m, { childList: true });
 })();
+
+
+/* ===== FITUR UNDUH LAPORAN PROFIL LENGKAP PELAMAR (ADMIN KECAMATAN) ===== */
+(function(){
+  const tambahTombolUnduh = () => {
+    const main = document.getElementById('main');
+    if (!main || !document.getElementById('cat_panwasdesa') || document.getElementById('box_unduh_kec')) return;
+
+    // Sisipkan tombol unduh di dalam kartu Laporan Panwaslu Kel/Desa & Laporan Pengawas TPS
+    ['panwasdesa', 'ptps'].forEach(kat => {
+      const btnKirim = main.querySelector(`button[data-act="kirimLap"][data-k="${kat}"]`);
+      if (!btnKirim) return;
+
+      const wrap = document.createElement('div');
+      wrap.id = kat === 'panwasdesa' ? 'box_unduh_kec' : 'box_unduh_ptps';
+      wrap.style.cssText = 'margin-top:12px;padding-top:12px;border-top:1px dashed #cbd5e1;';
+      wrap.innerHTML = `
+        <div style="font-size:0.82rem;font-weight:700;color:#475569;margin-bottom:8px;">Unduh Laporan Profil Lengkap (${KAT[kat]}):</div>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;">
+          <button type="button" class="btn sm" data-fmt="xls" onclick="unduhLapKec('${kat}','xls')">Excel (.xls)</button>
+          <button type="button" class="btn sm" data-fmt="doc" onclick="unduhLapKec('${kat}','doc')">Word (.doc)</button>
+          <button type="button" class="btn sm" data-fmt="pdf" onclick="unduhLapKec('${kat}','pdf')">Cetak / PDF</button>
+        </div>`;
+      btnKirim.insertAdjacentElement('afterend', wrap);
+    });
+  };
+
+  // Fungsi Generator File Laporan Lengkap dengan Kop Bawaslu Kabupaten Malaka
+  window.unduhLapKec = async (kat, fmt) => {
+    const kec = S.profile.kecamatan_id;
+    if (!kec) { toast('Kecamatan tidak ditemukan.'); return; }
+    toast('Menyiapkan laporan profil lengkap...');
+
+    const [rows, kt] = await Promise.all([
+      ok(sb.from('pelamar').select('*, desa(nama), kecamatan(nama)').eq('kecamatan_id', kec).eq('kategori', kat).order('nama')),
+      ok(sb.from('periode_kategori').select('tahun').eq('kategori', kat).single())
+    ]);
+
+    if (!rows.length) { toast('Belum ada data pelamar untuk kategori ini.'); return; }
+
+    rows.sort((a, b) => (nm(a.desa) || '').localeCompare(nm(b.desa) || '') || (Number(a.no_tps || 0) - Number(b.no_tps || 0)) || a.nama.localeCompare(b.nama));
+
+    const kecNama = S.kecNama || nm(rows[0].kecamatan) || '';
+    const tgl = new Date().toLocaleDateString('id-ID', {weekday:'long', day:'numeric', month:'long', year:'numeric'});
+    const logoSrc = document.getElementById('logoKop') ? document.getElementById('logoKop').src : '';
+    const ns = fmt === 'xls' ? ' xmlns:o="urn:schemas-microsoft-com:office:office" xmlns:x="urn:schemas-microsoft-com:office:excel"'
+             : fmt === 'doc' ? ' xmlns:o="urn:schemas-microsoft-com:office:office" xmlns:w="urn:schemas-microsoft-com:office:word"' : '';
+
+    const kop = `<table style="width:100%;border-collapse:collapse;border:none"><tr>
+      <td style="border:none;width:85px;vertical-align:middle"><img src="${logoSrc}" width="68" height="80" alt=""></td>
+      <td style="border:none;vertical-align:middle">
+        <div style="font:bold 24pt Georgia,serif;color:#8b1a1a;letter-spacing:2px;line-height:1">BAWASLU</div>
+        <div style="font:bold 11pt Arial,sans-serif;text-transform:uppercase">Panitia Pengawas Pemilihan Umum Kecamatan ${esc(kecNama)}<br>Kabupaten Malaka</div>
+        <div style="font:8.5pt Arial,sans-serif;color:#444">Laporan Akhir Rekrutmen &middot; Website: malaka.bawaslu.go.id</div>
+      </td></tr></table>
+      <div style="border-top:3px solid #c62828;border-bottom:1.5px solid #c9a15a;height:2px;margin:6px 0 12px"></div>`;
+
+    const thead = `<tr>
+      <th>No</th><th>NIK</th><th>Nama Lengkap</th><th>Tempat, Tgl Lahir</th><th>Umur</th>
+      <th>L/P</th><th>Agama</th><th>Pendidikan & Jurusan</th><th>Alamat Domisili</th>
+      <th>Desa/Kelurahan</th>${kat === 'ptps' ? '<th>TPS</th>' : ''}<th>Pengalaman Kepemiluan</th><th>Status</th>
+    </tr>`;
+
+    const tbody = rows.map((x, i) => {
+      const ttl = [x.tempat_lahir, tglID(x.tanggal_lahir)].filter(Boolean).join(', ');
+      return `<tr>
+        <td>${i + 1}</td>
+        <td style="mso-number-format:'\\@'">${esc(x.nik)}</td>
+        <td><b>${esc(x.nama)}</b></td>
+        <td>${esc(ttl || '-')}</td>
+        <td>${x.umur_daftar != null ? x.umur_daftar + ' th' : '-'}</td>
+        <td>${esc(x.jenis_kelamin)}</td>
+        <td>${esc(x.agama || '-')}</td>
+        <td>${esc(x.pendidikan + (x.jurusan ? ' - ' + x.jurusan : ''))}</td>
+        <td>${esc(x.alamat || '-')}</td>
+        <td>${esc(nm(x.desa) || '-')}</td>
+        ${kat === 'ptps' ? `<td>${x.no_tps || '-'}</td>` : ''}
+        <td>${esc(pengStr(x) || '-')}</td>
+        <td><b>${esc(x.status)}</b></td>
+      </tr>`;
+    }).join('');
+
+    const html = `<!DOCTYPE html><html${ns}><head><meta charset="utf-8"><title>Laporan Akhir ${esc(KAT[kat])}</title>
+      <style>body{font-family:Arial,sans-serif;font-size:10pt}h2{margin:0 0 4px}p{margin:0 0 10px;font-size:9.5pt}
+      table{border-collapse:collapse;width:100%}th,td{border:1px solid #444;padding:5px 6px;font-size:9pt;vertical-align:top;text-align:left}
+      th{background:#e2e8f0;font-weight:bold}@page{size:A4 landscape;margin:10mm}</style></head>
+      <body>${kop}
+      <h2>Laporan Lengkap Profil Pelamar ${esc(KAT[kat])}</h2>
+      <p>Kecamatan ${esc(kecNama)} &middot; Kabupaten Malaka &middot; Periode ${kt.tahun} &middot; Dicetak: ${tgl} &middot; Total: ${rows.length} orang</p>
+      <table><thead>${thead}</thead><tbody>${tbody}</tbody></table></body></html>`;
+
+    const namaFile = `Laporan-Lengkap-${kat}-Kec-${kecNama.replace(/\s+/g, '-')}-${new Date().toISOString().slice(0, 10)}`;
+
+    if (fmt === 'pdf') {
+      const f = document.createElement('iframe');
+      f.style.cssText = 'position:fixed;right:0;bottom:0;width:0;height:0;border:0';
+      document.body.appendChild(f);
+      const d = f.contentWindow.document; d.open(); d.write(html); d.close();
+      setTimeout(() => { f.contentWindow.focus(); f.contentWindow.print(); setTimeout(() => f.remove(), 1500); }, 400);
+      toast('Pilih "Simpan sebagai PDF" pada jendela cetak.');
+    } else {
+      const blob = new Blob(['\ufeff' + html], {type: (fmt === 'doc' ? 'application/msword' : 'application/vnd.ms-excel') + ';charset=utf-8'});
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = namaFile + (fmt === 'doc' ? '.doc' : '.xls');
+      document.body.appendChild(a); a.click();
+      setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 1500);
+      toast(`Berhasil mengunduh ${rows.length} profil lengkap pelamar.`);
+    }
+  };
+
+  const mainEl = document.getElementById('main');
+  if (mainEl) {
+    new MutationObserver(tambahTombolUnduh).observe(mainEl, { childList: true });
+    tambahTombolUnduh();
+  }
+})();
