@@ -2,6 +2,7 @@
 /* PORTAL ADMIN KECAMATAN: memeriksa berkas Panwaslu Kel/Desa dan Pengawas TPS di KECAMATANNYA SENDIRI. */
 TABS.adminkec = [['pelamar','Pelamar'],['lapkec','Laporan']];
 CH.fs = el => { S.fs = el.value; tampil(); };
+
 V.pelamar = async () => {
   const kec = S.profile.kecamatan_id;
   if (!kec) return card('<p class="err">Akun ini belum dikaitkan ke kecamatan. Hubungi admin kabupaten.</p>');
@@ -14,6 +15,7 @@ V.pelamar = async () => {
     '<p class="meta"><b>' + r.length + '</b> pelamar</p>') +
     (r.length ? r.map(kartuPelamar).join('') : card('<p class="meta">Belum ada pelamar yang cocok dengan pilihan ini.</p>'));
 };
+
 V.lapkec = async () => {
   const kec = S.profile.kecamatan_id;
   if (!kec) return card('<p class="err">Akun ini belum dikaitkan ke kecamatan.</p>');
@@ -24,6 +26,7 @@ V.lapkec = async () => {
     '<div class="field"><label for="cat_' + k + '">Catatan</label><input id="cat_' + k + '"></div><button class="btn" data-act="kirimLap" data-k="' + k + '">Kirim ke admin kabupaten</button>')).join('') +
     card('<h2>Laporan terkirim</h2>' + (l.length ? l.map(x => '<div class="item"><b>' + KAT[x.kategori] + '</b> &middot; periode ' + x.periode + ' <span class="chip">' + (x.diterima ? 'Diterima' : 'Menunggu') + '</span><div class="meta">Pelamar ' + x.total + ', lolos ' + x.lolos + '</div></div>').join('') : '<p class="meta">Belum ada.</p>'));
 };
+
 A.kirimLap = async el => {
   const k = el.dataset.k, kec = S.profile.kecamatan_id;
   const t = await ok(sb.from('periode_kategori').select('tahun').eq('kategori', k).single());
@@ -32,13 +35,13 @@ A.kirimLap = async el => {
   await ok(sb.from('laporan').insert({kecamatan_id: kec, kategori: k, periode: t.tahun, total: rows.length, diverifikasi: n('Berkas diverifikasi'), lolos: n('Lolos'), ditolak: n('Ditolak'), catatan: $('cat_' + k).value.trim() || null}));
   toast('Laporan terkirim ke admin kabupaten.'); tampil();
 };
+
 /* ----- FITUR PENCARIAN CEPAT NAMA / NIK (KHUSUS MENU PELAMAR ADMIN KECAMATAN) ----- */
 (function(){
   const obs = new MutationObserver(() => {
     const main = document.getElementById('main');
     if (!main || document.getElementById('cari_cepat_kec')) return;
 
-    // Hanya munculkan kotak pencarian jika berada di menu Pelamar (memiliki id="fs")
     if (document.getElementById('fs')) {
       const box = document.createElement('div');
       box.className = 'field';
@@ -66,18 +69,27 @@ A.kirimLap = async el => {
 (function(){
   const tambahTombolUnduh = () => {
     const main = document.getElementById('main');
-    if (!main || !document.getElementById('cat_panwasdesa') || document.getElementById('box_unduh_kec')) return;
+    if (!main || !document.getElementById('cat_panwasdesa') || document.getElementById('box_unduh_panwasdesa')) return;
 
-    // Sisipkan tombol unduh di dalam kartu Laporan Panwaslu Kel/Desa & Laporan Pengawas TPS
     ['panwasdesa', 'ptps'].forEach(kat => {
       const btnKirim = main.querySelector(`button[data-act="kirimLap"][data-k="${kat}"]`);
       if (!btnKirim) return;
 
       const wrap = document.createElement('div');
-      wrap.id = kat === 'panwasdesa' ? 'box_unduh_kec' : 'box_unduh_ptps';
+      wrap.id = `box_unduh_${kat}`;
       wrap.style.cssText = 'margin-top:12px;padding-top:12px;border-top:1px dashed #cbd5e1;';
       wrap.innerHTML = `
-        <div style="font-size:0.82rem;font-weight:700;color:#475569;margin-bottom:8px;">Unduh Laporan Profil Lengkap (${KAT[kat]}):</div>
+        <div style="font-size:0.82rem;font-weight:700;color:#475569;margin-bottom:6px;">Unduh Laporan Profil Lengkap (${KAT[kat]}):</div>
+        <div style="margin-bottom:8px;">
+          <select id="st_unduh_${kat}" style="padding:6px 8px;border-radius:6px;border:1px solid #cbd5e1;font-size:0.85rem;width:100%;max-width:300px;">
+            <option value="VERIF_LOLOS" selected>Sudah Diverifikasi & Lolos</option>
+            <option value="Berkas diverifikasi">Hanya Berkas Diverifikasi</option>
+            <option value="Lolos">Hanya Lolos</option>
+            <option value="Ditolak">Hanya Ditolak</option>
+            <option value="Terdaftar">Hanya Terdaftar (Belum Diverifikasi)</option>
+            <option value="SEMUA">Semua Pelamar (Tanpa Filter Status)</option>
+          </select>
+        </div>
         <div style="display:flex;gap:8px;flex-wrap:wrap;">
           <button type="button" class="btn sm" data-fmt="xls" onclick="unduhLapKec('${kat}','xls')">Excel (.xls)</button>
           <button type="button" class="btn sm" data-fmt="doc" onclick="unduhLapKec('${kat}','doc')">Word (.doc)</button>
@@ -87,18 +99,42 @@ A.kirimLap = async el => {
     });
   };
 
-  // Fungsi Generator File Laporan Lengkap dengan Kop Bawaslu Kabupaten Malaka
   window.unduhLapKec = async (kat, fmt) => {
     const kec = S.profile.kecamatan_id;
     if (!kec) { toast('Kecamatan tidak ditemukan.'); return; }
+
+    const stEl = document.getElementById(`st_unduh_${kat}`);
+    const pilihan = stEl ? stEl.value : 'VERIF_LOLOS';
     toast('Menyiapkan laporan profil lengkap...');
 
+    let q = sb.from('pelamar')
+      .select('*, desa(nama), kecamatan(nama)')
+      .eq('kecamatan_id', kec)
+      .eq('kategori', kat)
+      .order('nama');
+
+    let labelStatus = 'Semua Status';
+    let slugStatus = 'Semua';
+
+    if (pilihan === 'VERIF_LOLOS') {
+      q = q.in('status', ['Berkas diverifikasi', 'Lolos']);
+      labelStatus = 'Status: Berkas Diverifikasi & Lolos';
+      slugStatus = 'Terverifikasi-dan-Lolos';
+    } else if (pilihan !== 'SEMUA') {
+      q = q.eq('status', pilihan);
+      labelStatus = 'Status: ' + esc(pilihan);
+      slugStatus = pilihan.replace(/\s+/g, '-');
+    }
+
     const [rows, kt] = await Promise.all([
-      ok(sb.from('pelamar').select('*, desa(nama), kecamatan(nama)').eq('kecamatan_id', kec).eq('kategori', kat).order('nama')),
+      ok(q),
       ok(sb.from('periode_kategori').select('tahun').eq('kategori', kat).single())
     ]);
 
-    if (!rows.length) { toast('Belum ada data pelamar untuk kategori ini.'); return; }
+    if (!rows.length) {
+      toast('Tidak ada data pelamar sesuai pilihan status tersebut.');
+      return;
+    }
 
     rows.sort((a, b) => (nm(a.desa) || '').localeCompare(nm(b.desa) || '') || (Number(a.no_tps || 0) - Number(b.no_tps || 0)) || a.nama.localeCompare(b.nama));
 
@@ -148,10 +184,10 @@ A.kirimLap = async el => {
       th{background:#e2e8f0;font-weight:bold}@page{size:A4 landscape;margin:10mm}</style></head>
       <body>${kop}
       <h2>Laporan Lengkap Profil Pelamar ${esc(KAT[kat])}</h2>
-      <p>Kecamatan ${esc(kecNama)} &middot; Kabupaten Malaka &middot; Periode ${kt.tahun} &middot; Dicetak: ${tgl} &middot; Total: ${rows.length} orang</p>
+      <p>Kecamatan ${esc(kecNama)} &middot; Kabupaten Malaka &middot; Periode ${kt.tahun} &middot; ${labelStatus} &middot; Dicetak: ${tgl} &middot; Total: ${rows.length} orang</p>
       <table><thead>${thead}</thead><tbody>${tbody}</tbody></table></body></html>`;
 
-    const namaFile = `Laporan-Lengkap-${kat}-Kec-${kecNama.replace(/\s+/g, '-')}-${new Date().toISOString().slice(0, 10)}`;
+    const namaFile = `Laporan-Lengkap-${kat}-${slugStatus}-Kec-${kecNama.replace(/\s+/g, '-')}-${new Date().toISOString().slice(0, 10)}`;
 
     if (fmt === 'pdf') {
       const f = document.createElement('iframe');
