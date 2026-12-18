@@ -267,8 +267,7 @@ document.addEventListener('keydown', e => {
 });
 
 /* ---------- warna status dan kategori ---------- */
-const TONE = {'Terdaftar':'biru','Berkas diverifikasi':'kuning','Lolos':'hijau','Ditolak':'merah','Diterima':'hijau','Menunggu':'kuning','Aktif':'hijau','Menunggu akun':'kuning','Email belum diverifikasi':'merah'};
-function warnai(){
+const TONE = {'Terdaftar':'biru','Perbaikan':'kuning','Berkas diverifikasi':'kuning','Lolos':'hijau','Ditolak':'merah','Diterima':'hijau','Menunggu':'kuning','Aktif':'hijau','Menunggu akun':'kuning','Email belum diverifikasi':'merah'};
   document.querySelectorAll('#main .chip').forEach(c => { const t = TONE[c.textContent.trim()]; if (t) c.classList.add('tone-' + t); });
   document.querySelectorAll('#main h2').forEach(h => { Object.keys(KAT).forEach(k => { if (h.textContent.trim() === KAT[k]) h.classList.add('kat-' + k); }); });
 }
