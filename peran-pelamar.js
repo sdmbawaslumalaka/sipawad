@@ -101,3 +101,73 @@ document.addEventListener('change', e => {
   const t = e.target;
   if (t.dataset && t.dataset.rr && S.tab === 'daftar') $('main').innerHTML = formDaftar();
 });
+/* ===== KOTAK PENGUMUMAN RESMI DI SISI KANAN FORMULIR PELAMAR ===== */
+(function(){
+  const tampilkanPengumuman = () => {
+    const main = document.getElementById('main');
+    const formCard = main && main.querySelector('.card');
+    // Hanya munculkan di tab Daftar (saat form pendaftaran aktif) & belum ada kotak pengumuman
+    if (!formCard || !document.getElementById('f_kategori') || document.getElementById('box_pengumuman_pelamar')) return;
+
+    // Ubah wadah main menjadi 2 kolom (Kiri: Form Pendaftaran, Kanan: Pengumuman Besar)
+    main.style.display = 'grid';
+    main.style.gridTemplateColumns = window.innerWidth > 960 ? 'minmax(0, 1.65fr) minmax(320px, 1fr)' : '1fr';
+    main.style.gap = '22px';
+    main.style.alignItems = 'start';
+
+    // Pastikan banner biru paling atas tetap membentang penuh 2 kolom
+    formCard.style.maxWidth = 'none';
+    formCard.style.marginBottom = '0';
+
+    const infoCard = document.createElement('div');
+    infoCard.id = 'box_pengumuman_pelamar';
+    infoCard.className = 'card';
+    infoCard.style.margin = '0';
+    infoCard.style.position = window.innerWidth > 960 ? 'sticky' : 'static';
+    infoCard.style.top = '88px';
+    infoCard.style.background = 'linear-gradient(180deg, #fffbeb 0%, #ffffff 100%)';
+    infoCard.style.border = '2px solid #f59e0b';
+    infoCard.style.borderTop = '6px solid #0d254c';
+    infoCard.style.boxShadow = '0 10px 25px rgba(13, 37, 76, 0.1)';
+
+    infoCard.innerHTML = `
+      <div style="display:flex;align-items:center;gap:12px;margin-bottom:14px;padding-bottom:12px;border-bottom:2px dashed #fcd34d;">
+        <div style="width:44px;height:44px;border-radius:12px;background:#0d254c;color:#fbbf24;display:flex;align-items:center;justify-content:center;font-size:1.4rem;font-weight:900;flex:none;">!</div>
+        <div>
+          <div style="font-size:0.78rem;font-weight:800;letter-spacing:0.06em;color:#b45309;text-transform:uppercase;">Perhatian Calon Pengawas</div>
+          <h2 style="margin:0;font-size:1.35rem !important;color:#0d254c !important;line-height:1.2;">PENGUMUMAN PENTING</h2>
+        </div>
+      </div>
+
+      <div style="font-size:1.08rem;line-height:1.65;color:#1e293b;font-weight:500;">
+        <p style="margin:0 0 14px;">
+          Setelah Anda selesai mengisi dan mengirim formulir pendaftaran ini, Anda <strong style="color:#b91c1c;background:#fee2e2;padding:2px 6px;border-radius:6px;">WAJIB MEMBAWA BERKAS FISIK</strong> ke Sekretariat Panitia Penerimaan untuk dilakukan proses verifikasi dokumen.
+        </p>
+        <p style="margin:0 0 16px;">
+          Anda dapat memantau status penerimaan berkas dan perkembangan tahapan pendaftaran secara berkala melalui menu <strong style="color:#0d254c;text-decoration:underline;">Lamaran saya</strong> di sebelah kiri.
+        </p>
+      </div>
+
+      <div style="background:#0d254c;color:#fff;padding:12px 14px;border-radius:10px;font-size:0.88rem;line-height:1.45;">
+        <strong style="color:#fbbf24;display:block;margin-bottom:2px;">Berlaku untuk Seluruh Kategori:</strong>
+        Panwaslu Kecamatan, Panwaslu Kelurahan/Desa (PKD), dan Pengawas TPS.
+      </div>
+    `;
+
+    main.appendChild(infoCard);
+  };
+
+  const mainEl = document.getElementById('main');
+  if (mainEl) {
+    new MutationObserver(tampilkanPengumuman).observe(mainEl, { childList: true });
+    tampilkanPengumuman();
+  }
+  window.addEventListener('resize', () => {
+    const main = document.getElementById('main');
+    const box = document.getElementById('box_pengumuman_pelamar');
+    if (main && box) {
+      main.style.gridTemplateColumns = window.innerWidth > 960 ? 'minmax(0, 1.65fr) minmax(320px, 1fr)' : '1fr';
+      box.style.position = window.innerWidth > 960 ? 'sticky' : 'static';
+    }
+  });
+})();
