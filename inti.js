@@ -4,7 +4,7 @@ const sb = supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
 const $ = id => document.getElementById(id);
 const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const KAT = {panwascam:'Panwaslu Kecamatan', panwasdesa:'Panwaslu Kel/Desa', ptps:'Pengawas TPS'};
-const ST = ['Terdaftar','Berkas diverifikasi','Lolos','Ditolak'];
+const ST = ['Terdaftar','Perbaikan','Berkas diverifikasi','Lolos','Ditolak'];
 const ROLE = {pelamar:'Pelamar', pimpinan:'Pimpinan', adminkab:'Admin Kabupaten', adminkec:'Admin Kecamatan'};
 const TABS = {}, V = {}, A = {}, CH = {}, C = {};
 const S = {profile:null, tab:null, k:'panwascam', kec:1, daftar:false, lupa:false, pulih:false, kecNama:''};
