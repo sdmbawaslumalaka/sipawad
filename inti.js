@@ -159,7 +159,9 @@ function kartuPelamar(x){
     (isPerbaikan ? '<div style="margin-top:10px;padding:10px 12px;background:#fff7ed;border:1.5px solid #f97316;border-radius:8px">' +
       '<div style="font-weight:700;color:#9a3412;font-size:0.88rem;margin-bottom:6px">Pilih Dokumen yang Belum Lengkap (Tidak Ada) / TMS untuk Diperbaiki Pelamar:</div>' +
       cekListHtml +
-      '<div class="field" style="margin-top:8px"><label for="cat_perb_' + x.id + '" style="font-size:0.84rem">Catatan Tambahan Panitia (Opsional):</label>' +
+    '<div class="row" style="align-items:center;margin-top:8px;gap:10px;flex-wrap:wrap"><label style="font-weight:400"><input type="checkbox" data-ch="ver" data-k="dokumen_fisik" data-id="' + x.id + '"' + (x.dokumen_fisik ? ' checked' : '') + '>Dokumen fisik lengkap & memenuhi syarat (MS)</label>' +
+    '<select aria-label="Status ' + esc(x.nama) + '" data-ch="stat" data-id="' + x.id + '">' + opts(ST, x.status) + '</select>' +
+    '<button type="button" class="btn alt sm" data-act="cetakVerifIndividu" data-id="' + x.id + '">&#128424; Cetak Hasil Verifikasi (Lampiran VI)</button></div>' +
       '<input id="cat_perb_' + x.id + '" placeholder="Contoh: Fotokopi ijazah belum dilegalisir, segera lengkapi sebelum masa pendaftaran berakhir" value="' + esc(x.catatan_perbaikan || '') + '"></div>' +
       '<button type="button" class="btn sm" style="margin-top:6px;background:#ea580c" data-act="simpanPerbaikan" data-id="' + x.id + '">Simpan Info Perbaikan untuk Pelamar</button></div>' : ''));
 }
@@ -192,6 +194,158 @@ A.simpanPerbaikan = async el => {
   if (!r.length) { toast('Gagal menyimpan catatan perbaikan.'); return; }
   toast('Info perbaikan tersimpan dan langsung tampil di portal pelamar.');
   tampil();
+};
+
+
+A.cetakVerifIndividu = async el => {
+  const id = el.dataset.id;
+  toast('Menyiapkan lembar hasil verifikasi Lampiran VI...');
+  const x = await ok(sb.from('pelamar').select('*, desa(nama), kecamatan(nama)').eq('id', id).single());
+  if (!x) { toast('Data pelamar tidak ditemukan.'); return; }
+
+  const w = window.open('', '_blank');
+  if (!w) { toast('Izinkan pop-up pada browser untuk mencetak hasil verifikasi.'); return; }
+
+  const isKec = S.profile && S.profile.role === 'adminkec';
+  const kecNama = S.kecNama || nm(x.kecamatan) || '';
+  const instansiKop = isKec
+    ? `Panitia Pengawas Pemilihan Umum Kecamatan ${esc(kecNama)}<br>Kabupaten Malaka`
+    : `Badan Pengawas Pemilihan Umum<br>Kabupaten Malaka`;
+
+  const logoSrc = document.getElementById('logoKop') ? document.getElementById('logoKop').src : new URL('logo-bawaslu.png', location.href).href;
+  const noReg = `REG-${x.periode}-${String(x.kategori || '').toUpperCase()}-${String(x.id || '').slice(0, 6).toUpperCase()}`;
+  const ttl = [x.tempat_lahir, tglID(x.tanggal_lahir)].filter(Boolean).join(', ');
+  const tglCetak = new Date().toLocaleDateString('id-ID', {day:'numeric', month:'long', year:'numeric'});
+  const wilayahDaftar = [
+    x.no_tps ? 'TPS ' + x.no_tps : null,
+    nm(x.desa) ? 'Desa/Kel. ' + nm(x.desa) : null,
+    nm(x.kecamatan) ? 'Kec. ' + nm(x.kecamatan) : null
+  ].filter(Boolean).join(', ');
+
+  const daftarDok = [
+    'Surat Lamaran Pendaftaran',
+    'Daftar Riwayat Hidup',
+    'Fotokopi Kartu Tanda Penduduk (KTP) yang masih berlaku',
+    'Pas foto warna terbaru ukuran 3 x 4 sebanyak 2 (dua) lembar',
+    'Fotokopi ijazah pendidikan terakhir yang disahkan/dilegalisir oleh pejabat yang berwenang / fotokopi ijazah terakhir dengan menunjukkan ijazah asli',
+    'Surat keterangan sehat dari rumah sakit pemerintah, termasuk Puskesmas',
+    'Surat izin dari atasan langsung untuk mengikuti seleksi dan bekerja penuh waktu apabila terpilih bagi yang menjalani profesi lain',
+    'Surat pernyataan bermeterai Rp10.000 (memuat 9 poin pernyataan sesuai ketentuan Bawaslu)'
+  ];
+
+  const catStr = String(x.catatan_perbaikan || '');
+  const st = String(x.status || '');
+  const isMSAll = (st === 'Berkas diverifikasi' || st === 'Lolos' || x.dokumen_fisik === true);
+  const isPerb = st === 'Perbaikan';
+  const isTolak = st === 'Ditolak';
+
+  const barisDok = daftarDok.map((dok, i) => {
+    let ada = '&#9744;', tdkAda = '&#9744;', ms = '&#9744;', tms = '&#9744;';
+    const kunci = (i + 1) + '. ';
+    const bermasalah = catStr.includes(kunci);
+
+    if (isMSAll) {
+      ada = '<b>&#9745;</b>'; ms = '<b>&#9745;</b>';
+    } else if (isPerb) {
+      if (bermasalah) { tdkAda = '<b>&#9745;</b>'; tms = '<b>&#9745;</b>'; }
+      else { ada = '<b>&#9745;</b>'; ms = '<b>&#9745;</b>'; }
+    } else if (isTolak) {
+      ada = '<b>&#9745;</b>'; tms = '<b>&#9745;</b>';
+    }
+
+    return `<tr>
+      <td style="text-align:center;width:28px">${i + 1}</td>
+      <td>${esc(dok)}</td>
+      <td style="text-align:center;width:48px;font-size:12pt">${ada}</td>
+      <td style="text-align:center;width:58px;font-size:12pt">${tdkAda}</td>
+      <td style="text-align:center;width:48px;font-size:12pt">${ms}</td>
+      <td style="text-align:center;width:48px;font-size:12pt">${tms}</td>
+    </tr>`;
+  }).join('');
+
+  const hasilAkhir = isMSAll
+    ? 'MEMENUHI SYARAT (MS) / BERKAS LENGKAP'
+    : isPerb ? 'PERLU PERBAIKAN / MELENGKAPI BERKAS'
+    : isTolak ? 'TIDAK MEMENUHI SYARAT (TMS)'
+    : 'MENUNGGU PEMERIKSAAN BERKAS FISIK';
+
+  w.document.write(`<!doctype html><html><head><meta charset="utf-8"><title>Hasil Verifikasi - ${esc(x.nama)}</title>
+    <style>
+      *{box-sizing:border-box}
+      body{font-family:Arial,sans-serif;font-size:9.5pt;color:#111;margin:12mm 14mm;line-height:1.35}
+      .kop{width:100%;border-collapse:collapse}
+      .kop td{border:none;vertical-align:middle;padding:0}
+      .garis{border-top:3px solid #c62828;border-bottom:1.5px solid #c9a15a;height:2px;margin:6px 0 12px}
+      .lamp{text-align:right;font-size:8.5pt;font-weight:bold;color:#334155;margin-bottom:4px}
+      h2{text-align:center;margin:0 0 10px;font-size:11.5pt;text-transform:uppercase;text-decoration:underline}
+      table.bio{width:100%;border-collapse:collapse;margin-bottom:12px}
+      table.bio td{padding:4px 7px;border:1px solid #94a3b8;vertical-align:top}
+      table.bio td.lbl{width:30%;background:#f1f5f9;font-weight:bold}
+      table.cek{width:100%;border-collapse:collapse;margin-bottom:12px}
+      table.cek th,table.cek td{border:1px solid #334155;padding:5px 7px;font-size:9pt;vertical-align:middle}
+      table.cek th{background:#cbd5e1;font-weight:bold;text-align:center}
+      .box-hasil{border:1.5px solid #0d254c;background:#f8fafc;padding:8px 12px;margin-bottom:14px;font-size:9.5pt}
+      .ttd{width:100%;border-collapse:collapse;margin-top:8px}
+      .ttd td{width:50%;text-align:center;vertical-align:top;padding:6px}
+      @page{size:A4 portrait;margin:10mm}
+    </style></head><body>
+
+    <div class="lamp">LAMPIRAN VI KEPUTUSAN KETUA BAWASLU NOMOR 314/HK.01.00/K1/09/2022</div>
+    <table class="kop"><tr>
+      <td style="width:76px"><img src="${logoSrc}" width="60" height="72" alt="Logo Bawaslu"></td>
+      <td>
+        <div style="font:bold 21pt Georgia,serif;color:#8b1a1a;letter-spacing:2px;line-height:1">BAWASLU</div>
+        <div style="font:bold 10pt Arial,sans-serif;text-transform:uppercase;margin-top:2px">${instansiKop}</div>
+        <div style="font:8pt Arial,sans-serif;color:#444;margin-top:2px">SIPERLU &middot; Website: malaka.bawaslu.go.id</div>
+      </td>
+    </tr></table>
+    <div class="garis"></div>
+
+    <h2>Daftar Ceklist Pemeriksaan Kelengkapan Berkas</h2>
+
+    <table class="bio">
+      <tr><td class="lbl">Nomor Pendaftaran</td><td><b>${esc(noReg)}</b></td></tr>
+      <tr><td class="lbl">Nama Pendaftar</td><td><b>${esc(x.nama)}</b></td></tr>
+      <tr><td class="lbl">NIK</td><td>${esc(x.nik)}</td></tr>
+      <tr><td class="lbl">Tempat, Tanggal Lahir</td><td>${esc(ttl || '-')} ${x.umur_daftar != null ? '(' + x.umur_daftar + ' tahun)' : ''}</td></tr>
+      <tr><td class="lbl">Jenis Kelamin / Pendidikan</td><td>${x.jenis_kelamin === 'L' ? 'Laki-laki' : 'Perempuan'} / ${esc(x.pendidikan + (x.jurusan ? ' - ' + x.jurusan : ''))}</td></tr>
+      <tr><td class="lbl">Alamat Domisili</td><td>${esc(x.alamat || '-')}</td></tr>
+      <tr><td class="lbl">Posisi / Wilayah Dilamar</td><td><b>${esc(KAT[x.kategori] || x.kategori)}</b> &mdash; ${esc(wilayahDaftar || '-')} (Periode ${esc(x.periode)})</td></tr>
+    </table>
+
+    <table class="cek">
+      <thead>
+        <tr>
+          <th rowspan="2">No</th>
+          <th rowspan="2">Dokumen</th>
+          <th colspan="2">Kelengkapan</th>
+          <th colspan="2">Memenuhi Syarat / Tidak</th>
+        </tr>
+        <tr>
+          <th>Ada</th>
+          <th>Tidak ada</th>
+          <th>MS</th>
+          <th>TMS</th>
+        </tr>
+      </thead>
+      <tbody>${barisDok}</tbody>
+    </table>
+
+    <div class="box-hasil">
+      <b>Status Hasil Pemeriksaan Berkas:</b> ${esc(hasilAkhir)}
+      ${catStr ? `<div style="margin-top:6px;white-space:pre-line;color:#9a3412"><b>Rincian Catatan Pemeriksaan:</b><br>${esc(catStr)}</div>` : ''}
+    </div>
+
+    <table class="ttd">
+      <tr>
+        <td>Pendaftar,<br><br><br><br><b>( ${esc(x.nama)} )</b></td>
+        <td>Malaka, ${esc(tglCetak)}<br>Panitia Pemeriksa / Penerima Berkas,<br><br><br><br>( ................................................... )</td>
+      </tr>
+    </table>
+
+    <script>window.onload=function(){setTimeout(function(){window.focus();window.print();},300);};<\/script>
+    </body></html>`);
+  w.document.close();
 };
 
 /* ---------- potensi kekosongan (pimpinan dan admin kabupaten) ---------- */
