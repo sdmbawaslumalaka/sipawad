@@ -11,23 +11,12 @@ V.kategori = async () => {
 A.toggle = async el => { await ok(sb.from('periode_kategori').update({aktif: el.dataset.v === 'true'}).eq('kategori', el.dataset.k)); tampil(); };
 CH.tahun = async el => { const t = parseInt(el.value, 10); if (!t) return; await ok(sb.from('periode_kategori').update({tahun: t}).eq('kategori', el.dataset.k)); toast('Periode disimpan'); };
 
-/* ----- kartu verifikasi Admin Kabupaten: tanpa kolom berkas online ----- */
+/* ----- kartu verifikasi Admin Kabupaten: memakai kartuPelamar inti (termasuk kotak perbaikan) ----- */
 function kartuPelamarAdminKab(x){
-  const lahir = [x.tempat_lahir, tglID(x.tanggal_lahir)].filter(Boolean).join(', ');
-  return card('<b>' + esc(x.nama) + '</b><div class="meta">NIK ' + esc(x.nik) + ' &middot; ' + esc(x.jenis_kelamin) + (x.agama ? ' &middot; ' + esc(x.agama) : '') + '</div>' +
-    (lahir ? '<div class="meta">Lahir: ' + esc(lahir) + (x.umur_daftar != null ? ' (umur ' + x.umur_daftar + ' tahun saat mendaftar)' : '') + '</div>' : '') +
-    '<div class="meta">Pendidikan: ' + esc(x.pendidikan) + (x.jurusan ? ', jurusan ' + esc(x.jurusan) : '') + '</div>' +
-    (x.alamat ? '<div class="meta">Alamat domisili: ' + esc(x.alamat) + '</div>' : '') +
-    (pengStr(x) ? '<div class="meta">Pengalaman: ' + esc(pengStr(x)) + '</div>' : '') + '<div class="meta">' + esc(wil(x)) + '</div>' +
-    '<div class="row" style="align-items:center;margin-top:8px"><label style="font-weight:400"><input type="checkbox" data-ch="verAdm" data-id="' + x.id + '"' + (x.dokumen_fisik ? ' checked' : '') + '>Dokumen fisik diterima dan diverifikasi</label>' +
-    '<select aria-label="Status ' + esc(x.nama) + '" data-ch="stat" data-id="' + x.id + '">' + opts(ST, x.status) + '</select></div>');
+  return kartuPelamar(x);
 }
-CH.verAdm = async el => {
-  /* Tidak ada unggahan online. Flag lama dipenuhi otomatis agar aturan status Lolos yang masih aktif tidak terhalang. */
-  const r = await ok(sb.from('pelamar').update({dokumen_fisik: el.checked, berkas_online: true}).eq('id', el.dataset.id).select('id'));
-  if (!r.length) toast('Perubahan ditolak: Anda tidak berwenang atas pelamar ini.');
-  tampil();
-};
+
+
 
 /* ----- verifikasi pelamar Panwaslu Kecamatan (kewenangan admin kabupaten) ----- */
 CH.vk = el => { S.vk = el.value; tampil(); };
