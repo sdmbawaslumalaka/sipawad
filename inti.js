@@ -129,29 +129,70 @@ function vPulih(){
 }
 
 /* ---------- kartu verifikasi (dipakai admin kabupaten dan admin kecamatan) ---------- */
+const DOK_PERBAIKAN = [
+  '1. Surat Lamaran Pendaftaran',
+  '2. Daftar Riwayat Hidup',
+  '3. Fotokopi KTP yang masih berlaku',
+  '4. Pas foto warna terbaru ukuran 3x4 (2 lembar)',
+  '5. Fotokopi ijazah pendidikan terakhir dilegalisir / menunjukkan ijazah asli',
+  '6. Surat keterangan sehat dari rumah sakit pemerintah / Puskesmas',
+  '7. Surat izin dari atasan langsung (bagi yang menjalani profesi lain/PNS)',
+  '8. Surat pernyataan bermeterai Rp10.000 (9 poin)'
+];
+
 function kartuPelamar(x){
   const lahir = [x.tempat_lahir, tglID(x.tanggal_lahir)].filter(Boolean).join(', ');
+  const isPerbaikan = x.status === 'Perbaikan';
+  const catLama = String(x.catatan_perbaikan || '');
+  const cekListHtml = DOK_PERBAIKAN.map((d, i) => {
+    const sama = catLama.includes(d);
+    return '<label style="display:block;font-weight:400;font-size:0.86rem;margin:3px 0"><input type="checkbox" class="chk-perb-' + x.id + '" value="' + esc(d) + '"' + (sama ? ' checked' : '') + '> ' + esc(d) + '</label>';
+  }).join('');
+
   return card('<b>' + esc(x.nama) + '</b><div class="meta">NIK ' + esc(x.nik) + ' &middot; ' + esc(x.jenis_kelamin) + (x.agama ? ' &middot; ' + esc(x.agama) : '') + '</div>' +
     (lahir ? '<div class="meta">Lahir: ' + esc(lahir) + (x.umur_daftar != null ? ' (umur ' + x.umur_daftar + ' tahun saat mendaftar)' : '') + '</div>' : '') +
     '<div class="meta">Pendidikan: ' + esc(x.pendidikan) + (x.jurusan ? ', jurusan ' + esc(x.jurusan) : '') + '</div>' +
     (x.alamat ? '<div class="meta">Alamat domisili: ' + esc(x.alamat) + '</div>' : '') +
     (pengStr(x) ? '<div class="meta">Pengalaman: ' + esc(pengStr(x)) + '</div>' : '') + '<div class="meta">' + esc(wil(x)) + '</div>' +
-    '<div class="row" style="align-items:center;margin-top:8px"><label style="font-weight:400"><input type="checkbox" data-ch="ver" data-k="dokumen_fisik" data-id="' + x.id + '"' + (x.dokumen_fisik ? ' checked' : '') + '>Dokumen fisik diterima dan diverifikasi</label>' +
-    '<select aria-label="Status ' + esc(x.nama) + '" data-ch="stat" data-id="' + x.id + '">' + opts(ST, x.status) + '</select></div>');
+    '<div class="row" style="align-items:center;margin-top:8px"><label style="font-weight:400"><input type="checkbox" data-ch="ver" data-k="dokumen_fisik" data-id="' + x.id + '"' + (x.dokumen_fisik ? ' checked' : '') + '>Dokumen fisik lengkap & memenuhi syarat (MS)</label>' +
+    '<select aria-label="Status ' + esc(x.nama) + '" data-ch="stat" data-id="' + x.id + '">' + opts(ST, x.status) + '</select></div>' +
+    (isPerbaikan ? '<div style="margin-top:10px;padding:10px 12px;background:#fff7ed;border:1.5px solid #f97316;border-radius:8px">' +
+      '<div style="font-weight:700;color:#9a3412;font-size:0.88rem;margin-bottom:6px">Pilih Dokumen yang Belum Lengkap (Tidak Ada) / TMS untuk Diperbaiki Pelamar:</div>' +
+      cekListHtml +
+      '<div class="field" style="margin-top:8px"><label for="cat_perb_' + x.id + '" style="font-size:0.84rem">Catatan Tambahan Panitia (Opsional):</label>' +
+      '<input id="cat_perb_' + x.id + '" placeholder="Contoh: Fotokopi ijazah belum dilegalisir, segera lengkapi sebelum masa pendaftaran berakhir" value="' + esc(x.catatan_perbaikan || '') + '"></div>' +
+      '<button type="button" class="btn sm" style="margin-top:6px;background:#ea580c" data-act="simpanPerbaikan" data-id="' + x.id + '">Simpan Info Perbaikan untuk Pelamar</button></div>' : ''));
 }
+
 CH.ver = async el => { try { const r = await ok(sb.from('pelamar').update({dokumen_fisik: el.checked}).eq('id', el.dataset.id).select('id')); if (!r.length) toast('Perubahan ditolak: Anda tidak berwenang atas pelamar ini.'); } catch (e) { toast(galat(e)); } tampil(); };
+
 CH.stat = async el => {
   try {
     if (el.value === 'Lolos') {
       const x = await ok(sb.from('pelamar').select('dokumen_fisik').eq('id', el.dataset.id).single());
       if (!x.dokumen_fisik) { toast('Status Lolos belum dapat diberikan. Verifikasi dokumen fisik terlebih dahulu.'); tampil(); return; }
     }
-    const r = await ok(sb.from('pelamar').update({status: el.value}).eq('id', el.dataset.id).select('id'));
+    const upd = {status: el.value};
+    if (el.value !== 'Perbaikan') upd.catatan_perbaikan = null;
+    const r = await ok(sb.from('pelamar').update(upd).eq('id', el.dataset.id).select('id'));
     if (!r.length) toast('Perubahan ditolak: Anda tidak berwenang atas pelamar ini.');
+    else if (el.value === 'Perbaikan') toast('Silakan centang berkas yang kurang dan klik "Simpan Info Perbaikan".');
   } catch (e) { toast(galat(e)); }
   tampil();
 };
-CH.k = el => { S.k = el.value; tampil(); };
+
+A.simpanPerbaikan = async el => {
+  const id = el.dataset.id;
+  const dipilih = [...document.querySelectorAll('.chk-perb-' + id + ':checked')].map(c => c.value);
+  const tambahan = ($('cat_perb_' + id) ? $('cat_perb_' + id).value : '').trim();
+  const bagianDipilih = dipilih.length ? 'Dokumen perlu dilengkapi/diperbaiki:\n- ' + dipilih.join('\n- ') : '';
+  const teksFinal = [bagianDipilih, tambahan && !tambahan.startsWith('Dokumen perlu') ? 'Catatan panitia: ' + tambahan : (dipilih.length ? '' : tambahan)].filter(Boolean).join('\n\n');
+  if (!teksFinal) { toast('Centang minimal satu berkas atau isi catatan perbaikan.'); return; }
+  const r = await ok(sb.from('pelamar').update({status: 'Perbaikan', dokumen_fisik: false, catatan_perbaikan: teksFinal}).eq('id', id).select('id'));
+  if (!r.length) { toast('Gagal menyimpan catatan perbaikan.'); return; }
+  toast('Info perbaikan tersimpan dan langsung tampil di portal pelamar.');
+  tampil();
+};
 
 /* ---------- potensi kekosongan (pimpinan dan admin kabupaten) ---------- */
 V.kosong = async () => {
