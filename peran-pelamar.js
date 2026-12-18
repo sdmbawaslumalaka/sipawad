@@ -63,8 +63,20 @@ function formDaftar(){
 V.daftar = async () => { await muatDaftar(); return formDaftar(); };
 V.saya = async () => {
   const r = await ok(sb.from('pelamar').select('*, desa(nama), kecamatan(nama)').order('created_at', {ascending:false}));
-  return card('<h2>Lamaran saya</h2>' + (r.length ? r.map(x => '<div class="item"><b>' + KAT[x.kategori] + '</b> &middot; periode ' + x.periode + '<div class="meta">' + esc(wil(x)) + '</div>' + (pengStr(x) ? '<div class="meta">Pengalaman: ' + esc(pengStr(x)) + '</div>' : '') + '<span class="chip">' + esc(x.status) + '</span></div>').join('') : '<p class="meta">Belum ada lamaran.</p>'));
+  return card('<h2>Lamaran saya</h2>' + (r.length ? r.map(x => {
+    const infoPerb = (x.status === 'Perbaikan' && x.catatan_perbaikan)
+      ? '<div style="margin-top:10px;padding:10px 12px;background:#fff7ed;border:1.5px solid #ea580c;border-left:5px solid #ea580c;border-radius:8px;color:#7c2d12;font-size:0.9rem;line-height:1.5">' +
+        '<strong style="display:block;color:#c2410c;margin-bottom:4px">⚠ PERHATIAN — BERKAS PERLU DIPERBAIKI / DILENGKAPI:</strong>' +
+        '<div style="white-space:pre-line">' + esc(x.catatan_perbaikan) + '</div>' +
+        '<div style="margin-top:6px;font-size:0.82rem;font-weight:700">Segera bawa kelengkapan berkas fisik tersebut ke Sekretariat Panitia sebelum batas akhir masa pendaftaran berakhir.</div></div>'
+      : '';
+    return '<div class="item"><b>' + KAT[x.kategori] + '</b> &middot; periode ' + x.periode +
+      '<div class="meta">' + esc(wil(x)) + '</div>' +
+      (pengStr(x) ? '<div class="meta">Pengalaman: ' + esc(pengStr(x)) + '</div>' : '') +
+      '<span class="chip">' + esc(x.status) + '</span>' + infoPerb + '</div>';
+  }).join('') : '<p class="meta">Belum ada lamaran.</p>'));
 };
+
 A.kirimDaftar = async () => {
   const nik = String(F.nik || '').replace(/\D/g, '');
   if (nik.length !== 16 || !String(F.nama || '').trim()) { toast('Isi NIK (16 digit) dan nama lengkap.'); return; }
