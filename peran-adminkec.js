@@ -301,3 +301,34 @@ A.kirimLap = async el => {
     tambahTombolBAKec();
   }
 })();
+
+/* ===== TOMBOL UNDUH PENGUMUMAN HAL. 59 (ADMIN KECAMATAN) ===== */
+(function(){
+  const pasangTombolPengKec = () => {
+    ['panwasdesa', 'ptps'].forEach(kat => {
+      const box = document.getElementById('box_unduh_' + kat);
+      if (!box || document.getElementById('btn_peng_' + kat)) return;
+      const btnRow = box.querySelector('div[style*="display:flex"]') || box.querySelector('.row') || box;
+
+      const btnP = document.createElement('button');
+      btnP.id = 'btn_peng_' + kat;
+      btnP.type = 'button';
+      btnP.className = 'btn sm';
+      btnP.style.background = '#0d254c';
+      btnP.textContent = 'Unduh Pengumuman (Hal. 59)';
+      btnP.onclick = () => {
+        if (window.cetakPengumumanKecamatan) window.cetakPengumumanKecamatan(kat);
+        else toast('Modul pengumuman sedang dimuat, coba klik sekali lagi.');
+      };
+      btnRow.appendChild(btnP);
+    });
+  };
+
+  const mainEl = document.getElementById('main');
+  if (mainEl) {
+    new MutationObserver(() => {
+      setTimeout(pasangTombolPengKec, 300);
+    }).observe(mainEl, { childList: true });
+    setTimeout(pasangTombolPengKec, 500);
+  }
+})();
