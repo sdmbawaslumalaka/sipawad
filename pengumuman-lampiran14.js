@@ -253,7 +253,7 @@ window.unduhPengumumanPDF = function(data) {
 
   const mainEl = document.getElementById('main');
   if (mainEl) {
-    new MutationObserver(pasangMenuPengumuman).observe(mainEl, { childList: true, subtree: true });
+    new MutationObserver(pasangMenuPengumuman).observe(mainEl, { childList: true, });
     pasangMenuPengumuman();
   }
 })();
