@@ -213,3 +213,91 @@ A.kirimLap = async el => {
     tambahTombolUnduh();
   }
 })();
+
+/* ===== FITUR UNDUH PDF BERITA ACARA LAMPIRAN XIII (ADMIN KECAMATAN) ===== */
+(function(){
+  const tambahTombolBAKec = () => {
+    const main = document.getElementById('main');
+    if (!main || !document.getElementById('box_unduh_panwasdesa') || document.getElementById('btn_ba_panwasdesa')) return;
+
+    ['panwasdesa', 'ptps'].forEach(kat => {
+      const box = document.getElementById(`box_unduh_${kat}`);
+      if (!box) return;
+      const btnRow = box.querySelector('div[style*="display:flex"]');
+      if (!btnRow) return;
+
+      const btnBA = document.createElement('button');
+      btnBA.id = `btn_ba_${kat}`;
+      btnBA.type = 'button';
+      btnBA.className = 'btn sm';
+      btnBA.style.background = '#8b1a1a';
+      btnBA.textContent = 'PDF Berita Acara (Lampiran XIII)';
+      btnBA.onclick = () => cetakBAKecamatan(kat);
+      btnRow.appendChild(btnBA);
+    });
+  };
+
+  window.cetakBAKecamatan = async (kat) => {
+    const kec = S.profile.kecamatan_id;
+    if (!kec) { toast('Kecamatan tidak ditemukan.'); return; }
+    toast('Menyiapkan PDF Berita Acara Lampiran XIII...');
+
+    const rows = await ok(
+      sb.from('pelamar')
+        .select('*, desa(nama), kecamatan(nama)')
+        .eq('kecamatan_id', kec)
+        .eq('kategori', kat)
+        .eq('status', 'Lolos')
+        .order('nama')
+    );
+
+    if (!rows.length) {
+      toast('Belum ada pelamar berstatus "Lolos" untuk dibuatkan Berita Acara.');
+      return;
+    }
+
+    const kecNama = S.kecNama || nm(rows[0].kecamatan) || '';
+    const now = new Date();
+    const hari = now.toLocaleDateString('id-ID', { weekday: 'long' });
+    const tanggalTeks = now.toLocaleDateString('id-ID', { day: 'numeric', month: 'long', year: 'numeric' });
+
+    window.unduhBeritaAcaraPDF({
+      roleAdmin: 'KECAMATAN',
+      namaKabupaten: 'MALAKA',
+      namaKecamatan: kecNama,
+      hari: hari,
+      tanggalTeks: tanggalTeks,
+      tempat: `Sekretariat Panwaslu Kecamatan ${kecNama}`,
+      jabatanSeleksi: `BAKAL CALON ${KAT[kat].toUpperCase()}`,
+      // Ganti nama anggota Pokja Kecamatan sesuai SK setempat
+      pokja: [
+        { jabatan: 'Ketua Pokja', nama: '........................................' },
+        { jabatan: 'Sekretaris Pokja', nama: '........................................' },
+        { jabatan: 'Anggota Pokja', nama: '........................................' }
+      ],
+      pelamar: rows.map((x, i) => ({
+        noPeserta: x.nomor_pendaftaran || x.no_peserta || String(i + 1).padStart(3, '0'),
+        nama: x.nama,
+        kecamatan: kecNama + (nm(x.desa) ? ' (' + nm(x.desa) + ')' : ''),
+        tglDaftar: x.created_at ? new Date(x.created_at).toLocaleDateString('id-ID') : '-',
+        status: 'Lolos',
+        berkas: {
+          lamaran: true,
+          drh: true,
+          ktp: true,
+          foto: true,
+          ijazah: true,
+          sehat: true,
+          izinAtasan: !!(x.izin_atasan || x.is_asn),
+          ketParpol: !!(x.ket_parpol)
+        }
+      }))
+    });
+  };
+
+  const mainEl = document.getElementById('main');
+  if (mainEl) {
+    new MutationObserver(tambahTombolBAKec).observe(mainEl, { childList: true });
+    tambahTombolBAKec();
+  }
+})();
