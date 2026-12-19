@@ -202,10 +202,11 @@ V.kosong = async () => {
 
 /* ===== FITUR UNDUH PDF BERITA ACARA LAMPIRAN XIII (ADMIN KABUPATEN) ===== */
 (function(){
+  let kunciBA = false;
   const tambahKotakBAKab = async () => {
     const main = document.getElementById('main');
     if (!main || !document.getElementById('uk') || document.getElementById('card_ba_kab')) return;
-
+    kunciBA = true;
     const ks = await ok(sb.from('kecamatan').select().order('id'));
     const cardBA = document.createElement('div');
     cardBA.id = 'card_ba_kab';
@@ -235,6 +236,7 @@ V.kosong = async () => {
       </div>
     `;
     main.appendChild(cardBA);
+    kunciBA = false;
   };
 
   window.cetakBAKabupaten = async () => {
