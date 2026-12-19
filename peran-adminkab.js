@@ -202,12 +202,11 @@ V.kosong = async () => {
 
 /* ===== FITUR UNDUH PDF BERITA ACARA LAMPIRAN XIII (ADMIN KABUPATEN) ===== */
 (function(){
-  let kunciBA = false;
-  const tambahKotakBAKab = async () => {
+  const tambahKotakBAKab = () => {
     const main = document.getElementById('main');
-    if (!main || !document.getElementById('uk') || document.getElementById('card_ba_kab')) return;
-    kunciBA = true;
-    const ks = await ok(sb.from('kecamatan').select().order('id'));
+    const uk = document.getElementById('uk');
+    if (!main || !uk || document.getElementById('card_ba_kab')) return;
+
     const cardBA = document.createElement('div');
     cardBA.id = 'card_ba_kab';
     cardBA.className = 'card';
@@ -225,10 +224,7 @@ V.kosong = async () => {
         </div>
         <div class="field">
           <label for="ba_kec">Wilayah Kecamatan</label>
-          <select id="ba_kec">
-            <option value="">Semua Kecamatan (Kabupaten Malaka)</option>
-            ${ks.map(k => `<option value="${k.id}">${esc(k.nama)}</option>`).join('')}
-          </select>
+          <select id="ba_kec">${uk.innerHTML}</select>
         </div>
       </div>
       <div class="row">
@@ -236,7 +232,6 @@ V.kosong = async () => {
       </div>
     `;
     main.appendChild(cardBA);
-    kunciBA = false;
   };
 
   window.cetakBAKabupaten = async () => {
@@ -274,7 +269,6 @@ V.kosong = async () => {
       tanggalTeks: tanggalTeks,
       tempat: 'Kantor Bawaslu Kabupaten Malaka',
       jabatanSeleksi: `BAKAL CALON ANGGOTA ${KAT[kat].toUpperCase()}`,
-      // Ganti nama Ketua, Sekretaris, dan Anggota Pokja Bawaslu Kab. Malaka (7 atau 9 orang)
       pokja: [
         { jabatan: 'Ketua Pokja', nama: '........................................' },
         { jabatan: 'Sekretaris Pokja', nama: '........................................' },
@@ -291,12 +285,7 @@ V.kosong = async () => {
         tglDaftar: x.created_at ? new Date(x.created_at).toLocaleDateString('id-ID') : '-',
         status: 'Lolos',
         berkas: {
-          lamaran: true,
-          drh: true,
-          ktp: true,
-          foto: true,
-          ijazah: true,
-          sehat: true,
+          lamaran: true, drh: true, ktp: true, foto: true, ijazah: true, sehat: true,
           izinAtasan: !!(x.izin_atasan || x.is_asn),
           ketParpol: !!(x.ket_parpol)
         }
