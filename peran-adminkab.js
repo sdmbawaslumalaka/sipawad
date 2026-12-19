@@ -199,3 +199,112 @@ V.kosong = async () => {
   if (m) obs.observe(m, { childList: true });
 })();
 
+
+/* ===== FITUR UNDUH PDF BERITA ACARA LAMPIRAN XIII (ADMIN KABUPATEN) ===== */
+(function(){
+  const tambahKotakBAKab = async () => {
+    const main = document.getElementById('main');
+    if (!main || !document.getElementById('uk') || document.getElementById('card_ba_kab')) return;
+
+    const ks = await ok(sb.from('kecamatan').select().order('id'));
+    const cardBA = document.createElement('div');
+    cardBA.id = 'card_ba_kab';
+    cardBA.className = 'card';
+    cardBA.innerHTML = `
+      <h2>Berita Acara Pemeriksaan Berkas (Lampiran XIII - Halaman 55)</h2>
+      <p class="meta">Sistem otomatis menarik daftar pelamar yang berstatus <b>Lolos</b> dan menyusunnya ke dalam format Berita Acara resmi.</p>
+      <div class="row">
+        <div class="field">
+          <label for="ba_kat">Kategori Seleksi</label>
+          <select id="ba_kat">
+            <option value="panwascam" selected>Panwaslu Kecamatan</option>
+            <option value="panwasdesa">Panwaslu Kelurahan/Desa</option>
+            <option value="ptps">Pengawas TPS</option>
+          </select>
+        </div>
+        <div class="field">
+          <label for="ba_kec">Wilayah Kecamatan</label>
+          <select id="ba_kec">
+            <option value="">Semua Kecamatan (Kabupaten Malaka)</option>
+            ${ks.map(k => `<option value="${k.id}">${esc(k.nama)}</option>`).join('')}
+          </select>
+        </div>
+      </div>
+      <div class="row">
+        <button type="button" class="btn" style="background:#8b1a1a" onclick="cetakBAKabupaten()">Unduh PDF Berita Acara (Lampiran XIII)</button>
+      </div>
+    `;
+    main.appendChild(cardBA);
+  };
+
+  window.cetakBAKabupaten = async () => {
+    const kat = $('ba_kat').value;
+    const kecId = $('ba_kec').value;
+    const kecSelect = $('ba_kec');
+    const kecNama = kecId ? kecSelect.options[kecSelect.selectedIndex].text : '';
+    toast('Menyiapkan PDF Berita Acara Lampiran XIII...');
+
+    let q = sb.from('pelamar')
+      .select('*, desa(nama), kecamatan(nama)')
+      .eq('kategori', kat)
+      .eq('status', 'Lolos')
+      .order('nama');
+
+    if (kecId) q = q.eq('kecamatan_id', +kecId);
+    const rows = await ok(q);
+
+    if (!rows.length) {
+      toast('Belum ada pelamar berstatus "Lolos" untuk pilihan ini.');
+      return;
+    }
+
+    rows.sort((a, b) => (nm(a.kecamatan) || '').localeCompare(nm(b.kecamatan) || '') || a.nama.localeCompare(b.nama));
+
+    const now = new Date();
+    const hari = now.toLocaleDateString('id-ID', { weekday: 'long' });
+    const tanggalTeks = now.toLocaleDateString('id-ID', { day: 'numeric', month: 'long', year: 'numeric' });
+
+    window.unduhBeritaAcaraPDF({
+      roleAdmin: 'KABUPATEN',
+      namaKabupaten: 'MALAKA',
+      namaKecamatan: kecNama,
+      hari: hari,
+      tanggalTeks: tanggalTeks,
+      tempat: 'Kantor Bawaslu Kabupaten Malaka',
+      jabatanSeleksi: `BAKAL CALON ANGGOTA ${KAT[kat].toUpperCase()}`,
+      // Ganti nama Ketua, Sekretaris, dan Anggota Pokja Bawaslu Kab. Malaka (7 atau 9 orang)
+      pokja: [
+        { jabatan: 'Ketua Pokja', nama: '........................................' },
+        { jabatan: 'Sekretaris Pokja', nama: '........................................' },
+        { jabatan: 'Anggota Pokja', nama: '........................................' },
+        { jabatan: 'Anggota Pokja', nama: '........................................' },
+        { jabatan: 'Anggota Pokja', nama: '........................................' },
+        { jabatan: 'Anggota Pokja', nama: '........................................' },
+        { jabatan: 'Anggota Pokja', nama: '........................................' }
+      ],
+      pelamar: rows.map((x, i) => ({
+        noPeserta: x.nomor_pendaftaran || x.no_peserta || String(i + 1).padStart(3, '0'),
+        nama: x.nama,
+        kecamatan: nm(x.kecamatan) || kecNama || '-',
+        tglDaftar: x.created_at ? new Date(x.created_at).toLocaleDateString('id-ID') : '-',
+        status: 'Lolos',
+        berkas: {
+          lamaran: true,
+          drh: true,
+          ktp: true,
+          foto: true,
+          ijazah: true,
+          sehat: true,
+          izinAtasan: !!(x.izin_atasan || x.is_asn),
+          ketParpol: !!(x.ket_parpol)
+        }
+      }))
+    });
+  };
+
+  const mainEl = document.getElementById('main');
+  if (mainEl) {
+    new MutationObserver(tambahKotakBAKab).observe(mainEl, { childList: true });
+    tambahKotakBAKab();
+  }
+})();
