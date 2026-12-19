@@ -9,7 +9,6 @@ window.unduhPengumumanPDF = function(data) {
   const kec = (data.namaKecamatan || '').toUpperCase();
   const isKec = data.roleAdmin === 'KECAMATAN';
 
-  // 1. KOP SURAT
   doc.setFont('times', 'bold');
   doc.setFontSize(13);
   doc.text('BADAN PENGAWAS PEMILIHAN UMUM', 107.5, 16, { align: 'center' });
@@ -25,7 +24,6 @@ window.unduhPengumumanPDF = function(data) {
   doc.setLineWidth(0.2);
   doc.line(18, 32, 197, 32);
 
-  // 2. JUDUL PENGUMUMAN
   doc.setFontSize(11);
   doc.text('PENGUMUMAN', 107.5, 41, { align: 'center' });
   doc.text('HASIL PENELITIAN BERKAS ADMINISTRASI', 107.5, 46, { align: 'center' });
@@ -38,7 +36,6 @@ window.unduhPengumumanPDF = function(data) {
   doc.setFontSize(10.5);
   doc.text('Nomor: ....../KP.01.00/K.NT-11/....../20....', 107.5, 57, { align: 'center' });
 
-  // 3. PARAGRAF PEMBUKA
   const wilTeks = isKec ? 'Kecamatan ' + data.namaKecamatan + ', Kabupaten ' + data.namaKabupaten : 'Kabupaten ' + data.namaKabupaten;
   const pembuka = 'Berdasarkan ketentuan Undang-Undang Nomor 7 Tahun 2017 tentang Pemilihan Umum dan Peraturan Badan Pengawas Pemilihan Umum Nomor 19 Tahun 2017 sebagaimana telah diubah beberapa kali terakhir dengan Peraturan Badan Pengawas Pemilihan Umum Nomor 17 Tahun 2023, setelah melakukan pemeriksaan kelengkapan, keabsahan, dan legalitas berkas persyaratan calon Anggota ' + data.jabatanSeleksi + ' se-' + wilTeks + ', bersama ini kami umumkan nama-nama calon yang lulus penelitian berkas administrasi sebagai berikut:';
   const linesPembuka = doc.splitTextToSize(pembuka, 179);
@@ -75,7 +72,6 @@ window.unduhPengumumanPDF = function(data) {
     }
   });
 
-  // 4. PARAGRAF PENUTUP (TEMPAT & JADWAL DIBIARKAN TITIK-TITIK)
   let y = doc.lastAutoTable.finalY + 8;
   if (y > 235) { doc.addPage(); y = 20; }
 
@@ -95,7 +91,6 @@ window.unduhPengumumanPDF = function(data) {
 
   if (y > 265) { doc.addPage(); y = 20; }
 
-  // 5. BLOK TANDA TANGAN KETUA & SEKRETARIS POKJA
   doc.text('Betun, ' + (data.tanggalTeks || '....................'), 125, y);
   doc.setFont('times', 'bold');
   doc.text('KELOMPOK KERJA PEMBENTUKAN', 18, y + 7);
@@ -113,62 +108,68 @@ window.unduhPengumumanPDF = function(data) {
   doc.save('Pengumuman_Lampiran_XIV_' + data.roleAdmin + '_' + wilFile.split(' ').join('_') + '.pdf');
 };
 
-/* ===== OTOMATIS MENAMBAHKAN MENU / TOMBOL DOWNLOAD DI ADMIN KECAMATAN & KABUPATEN ===== */
+/* ===== SUNTIK MENU OTOMATIS (ANTI DOBEL & MENDUKUNG KECAMATAN + KABUPATEN) ===== */
 (function(){
+  let kunciKab = false;
+
   const pasangMenuPengumuman = async () => {
     const main = document.getElementById('main');
     if (!main) return;
 
-    // 1. Jika berada di halaman Laporan Admin Kecamatan
-    if (document.getElementById('box_unduh_panwasdesa') && !document.getElementById('btn_peng_panwasdesa')) {
-      ['panwasdesa', 'ptps'].forEach(kat => {
-        const box = document.getElementById('box_unduh_' + kat);
-        if (!box) return;
-        const btnRow = box.querySelector('div[style*="display:flex"]');
-        if (!btnRow) return;
+    // 1. ADMIN KECAMATAN (Tab Laporan)
+    Array.of('panwasdesa', 'ptps').forEach(kat => {
+      const box = document.getElementById('box_unduh_' + kat);
+      if (!box || document.getElementById('btn_peng_' + kat)) return;
+      const btnRow = box.querySelector('div[style*="display:flex"]') || box.querySelector('.row') || box;
 
-        const btnP = document.createElement('button');
-        btnP.id = 'btn_peng_' + kat;
-        btnP.type = 'button';
-        btnP.className = 'btn sm';
-        btnP.style.background = '#0d254c';
-        btnP.textContent = 'Unduh Pengumuman (Hal. 59)';
-        btnP.onclick = () => cetakPengumumanKecamatan(kat);
-        btnRow.appendChild(btnP);
-      });
-    }
+      const btnP = document.createElement('button');
+      btnP.id = 'btn_peng_' + kat;
+      btnP.type = 'button';
+      btnP.className = 'btn sm';
+      btnP.style.background = '#0d254c';
+      btnP.style.marginTop = '6px';
+      btnP.textContent = 'Unduh Pengumuman (Hal. 59)';
+      btnP.onclick = () => cetakPengumumanKecamatan(kat);
+      btnRow.appendChild(btnP);
+    });
 
-    // 2. Jika berada di halaman Unduh Laporan Admin Kabupaten
-    if (document.getElementById('uk') && !document.getElementById('card_peng_kab')) {
-      const ks = await ok(sb.from('kecamatan').select().order('id'));
-      const cardP = document.createElement('div');
-      cardP.id = 'card_peng_kab';
-      cardP.className = 'card';
-      cardP.innerHTML = `
-        <h2>Menu Download Pengumuman Hasil Administrasi (Lampiran XIV - Hal. 59)</h2>
-        <p class="meta">Otomatis menarik daftar peserta berstatus <b>Lolos</b> ke dalam format pengumuman resmi (tempat &amp; jadwal tes dibiarkan titik-titik).</p>
-        <div class="row">
-          <div class="field">
-            <label for="peng_kat">Kategori Seleksi</label>
-            <select id="peng_kat">
-              <option value="panwascam" selected>Panwaslu Kecamatan</option>
-              <option value="panwasdesa">Panwaslu Kelurahan/Desa</option>
-              <option value="ptps">Pengawas TPS</option>
-            </select>
+    // 2. ADMIN KABUPATEN (Tab Unduh Laporan)
+    if (document.getElementById('uk') && !document.getElementById('card_peng_kab') && !kunciKab) {
+      kunciKab = true;
+      try {
+        const ks = await ok(sb.from('kecamatan').select().order('id'));
+        if (document.getElementById('card_peng_kab')) return;
+        const cardP = document.createElement('div');
+        cardP.id = 'card_peng_kab';
+        cardP.className = 'card';
+        cardP.innerHTML = `
+          <h2>Menu Download Pengumuman Hasil Administrasi (Lampiran XIV - Hal. 59)</h2>
+          <p class="meta">Otomatis menarik daftar peserta berstatus <b>Lolos</b> ke dalam format pengumuman resmi (tempat &amp; jadwal tes dibiarkan titik-titik).</p>
+          <div class="row">
+            <div class="field">
+              <label for="peng_kat">Kategori Seleksi</label>
+              <select id="peng_kat">
+                <option value="panwascam" selected>Panwaslu Kecamatan</option>
+                <option value="panwasdesa">Panwaslu Kelurahan/Desa</option>
+                <option value="ptps">Pengawas TPS</option>
+              </select>
+            </div>
+            <div class="field">
+              <label for="peng_kec">Wilayah Kecamatan</label>
+              <select id="peng_kec">
+                <option value="">Semua Kecamatan (Kabupaten Malaka)</option>
+                ${ks.map(k => `<option value="${k.id}">${esc(k.nama)}</option>`).join('')}
+              </select>
+            </div>
           </div>
-          <div class="field">
-            <label for="peng_kec">Wilayah Kecamatan</label>
-            <select id="peng_kec">
-              <option value="">Semua Kecamatan (Kabupaten Malaka)</option>
-              ${ks.map(k => `<option value="${k.id}">${esc(k.nama)}</option>`).join('')}
-            </select>
+          <div class="row">
+            <button type="button" class="btn" style="background:#0d254c" onclick="cetakPengumumanKabupaten()">Unduh PDF Pengumuman (Lampiran XIV - Hal. 59)</button>
           </div>
-        </div>
-        <div class="row">
-          <button type="button" class="btn" style="background:#0d254c" onclick="cetakPengumumanKabupaten()">Unduh PDF Pengumuman (Lampiran XIV - Hal. 59)</button>
-        </div>
-      `;
-      main.appendChild(cardP);
+        `;
+        main.appendChild(cardP);
+      } finally {
+        kunciKab = false;
+      }
     }
   };
 
@@ -252,7 +253,7 @@ window.unduhPengumumanPDF = function(data) {
 
   const mainEl = document.getElementById('main');
   if (mainEl) {
-    new MutationObserver(pasangMenuPengumuman).observe(mainEl, { childList: true });
+    new MutationObserver(pasangMenuPengumuman).observe(mainEl, { childList: true, subtree: true });
     pasangMenuPengumuman();
   }
 })();
