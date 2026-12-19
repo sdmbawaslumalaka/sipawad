@@ -185,12 +185,8 @@ A.simpanPerbaikan = async el => {
   const id = el.dataset.id;
   const dipilih = [...document.querySelectorAll('.chk-perb-' + id + ':checked')].map(c => c.value);
   const tambahan = ($('cat_perb_' + id) ? $('cat_perb_' + id).value : '').trim();
-  const bagianDipilih = dipilih.length ? 'Dokumen perlu dilengkapi/diperbaiki:
-- ' + dipilih.join('
-- ') : '';
-  const teksFinal = [bagianDipilih, tambahan && !tambahan.startsWith('Dokumen perlu') ? 'Catatan panitia: ' + tambahan : (dipilih.length ? '' : tambahan)].filter(Boolean).join('
-
-');
+    const bagianDipilih = dipilih.length ? 'Dokumen perlu dilengkapi/diperbaiki:' + String.fromCharCode(10) + '- ' + dipilih.join(String.fromCharCode(10) + '- ') : '';
+  const teksFinal = [bagianDipilih, tambahan && !tambahan.startsWith('Dokumen perlu') ? 'Catatan panitia: ' + tambahan : (dipilih.length ? '' : tambahan)].filter(Boolean).join(String.fromCharCode(10) + String.fromCharCode(10));
   if (!teksFinal) { toast('Centang minimal satu berkas atau isi catatan perbaikan.'); return; }
   const r = await ok(sb.from('pelamar').update({status: 'Perbaikan', dokumen_fisik: false, catatan_perbaikan: teksFinal}).eq('id', id).select('id'));
   if (!r.length) { toast('Gagal menyimpan catatan perbaikan.'); return; }
