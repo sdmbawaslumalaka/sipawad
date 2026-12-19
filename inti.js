@@ -154,15 +154,13 @@ function kartuPelamar(x){
     '<div class="meta">Pendidikan: ' + esc(x.pendidikan) + (x.jurusan ? ', jurusan ' + esc(x.jurusan) : '') + '</div>' +
     (x.alamat ? '<div class="meta">Alamat domisili: ' + esc(x.alamat) + '</div>' : '') +
     (pengStr(x) ? '<div class="meta">Pengalaman: ' + esc(pengStr(x)) + '</div>' : '') + '<div class="meta">' + esc(wil(x)) + '</div>' +
-    '<div class="row" style="align-items:center;margin-top:8px"><label style="font-weight:400"><input type="checkbox" data-ch="ver" data-k="dokumen_fisik" data-id="' + x.id + '"' + (x.dokumen_fisik ? ' checked' : '') + '>Dokumen fisik lengkap & memenuhi syarat (MS)</label>' +
-    '<select aria-label="Status ' + esc(x.nama) + '" data-ch="stat" data-id="' + x.id + '">' + opts(ST, x.status) + '</select></div>' +
-    (isPerbaikan ? '<div style="margin-top:10px;padding:10px 12px;background:#fff7ed;border:1.5px solid #f97316;border-radius:8px">' +
-      '<div style="font-weight:700;color:#9a3412;font-size:0.88rem;margin-bottom:6px">Pilih Dokumen yang Belum Lengkap (Tidak Ada) / TMS untuk Diperbaiki Pelamar:</div>' +
-      cekListHtml +
     '<div class="row" style="align-items:center;margin-top:8px;gap:10px;flex-wrap:wrap"><label style="font-weight:400"><input type="checkbox" data-ch="ver" data-k="dokumen_fisik" data-id="' + x.id + '"' + (x.dokumen_fisik ? ' checked' : '') + '>Dokumen fisik lengkap & memenuhi syarat (MS)</label>' +
     '<select aria-label="Status ' + esc(x.nama) + '" data-ch="stat" data-id="' + x.id + '">' + opts(ST, x.status) + '</select>' +
     '<button type="button" class="btn alt sm" data-act="cetakVerifIndividu" data-id="' + x.id + '">&#128424; Cetak Hasil Verifikasi (Lampiran VI)</button></div>' +
-      '<input id="cat_perb_' + x.id + '" placeholder="Contoh: Fotokopi ijazah belum dilegalisir, segera lengkapi sebelum masa pendaftaran berakhir" value="' + esc(x.catatan_perbaikan || '') + '"></div>' +
+    (isPerbaikan ? '<div style="margin-top:10px;padding:10px 12px;background:#fff7ed;border:1.5px solid #f97316;border-radius:8px">' +
+      '<div style="font-weight:700;color:#9a3412;font-size:0.88rem;margin-bottom:6px">Pilih Dokumen yang Belum Lengkap (Tidak Ada) / TMS untuk Diperbaiki Pelamar:</div>' +
+      cekListHtml +
+      '<input id="cat_perb_' + x.id + '" placeholder="Contoh: Fotokopi ijazah belum dilegalisir, segera lengkapi sebelum masa pendaftaran berakhir" value="' + esc(x.catatan_perbaikan || '') + '">' +
       '<button type="button" class="btn sm" style="margin-top:6px;background:#ea580c" data-act="simpanPerbaikan" data-id="' + x.id + '">Simpan Info Perbaikan untuk Pelamar</button></div>' : ''));
 }
 
@@ -187,15 +185,18 @@ A.simpanPerbaikan = async el => {
   const id = el.dataset.id;
   const dipilih = [...document.querySelectorAll('.chk-perb-' + id + ':checked')].map(c => c.value);
   const tambahan = ($('cat_perb_' + id) ? $('cat_perb_' + id).value : '').trim();
-  const bagianDipilih = dipilih.length ? 'Dokumen perlu dilengkapi/diperbaiki:\n- ' + dipilih.join('\n- ') : '';
-  const teksFinal = [bagianDipilih, tambahan && !tambahan.startsWith('Dokumen perlu') ? 'Catatan panitia: ' + tambahan : (dipilih.length ? '' : tambahan)].filter(Boolean).join('\n\n');
+  const bagianDipilih = dipilih.length ? 'Dokumen perlu dilengkapi/diperbaiki:
+- ' + dipilih.join('
+- ') : '';
+  const teksFinal = [bagianDipilih, tambahan && !tambahan.startsWith('Dokumen perlu') ? 'Catatan panitia: ' + tambahan : (dipilih.length ? '' : tambahan)].filter(Boolean).join('
+
+');
   if (!teksFinal) { toast('Centang minimal satu berkas atau isi catatan perbaikan.'); return; }
   const r = await ok(sb.from('pelamar').update({status: 'Perbaikan', dokumen_fisik: false, catatan_perbaikan: teksFinal}).eq('id', id).select('id'));
   if (!r.length) { toast('Gagal menyimpan catatan perbaikan.'); return; }
   toast('Info perbaikan tersimpan dan langsung tampil di portal pelamar.');
   tampil();
 };
-
 
 A.cetakVerifIndividu = async el => {
   const id = el.dataset.id;
@@ -431,160 +432,3 @@ warnai();
 document.body.insertAdjacentHTML('beforeend', '<div class="foot">&copy; Bawaslu Kabupaten Malaka &middot; SIPERLU &mdash; Sistem Informasi Penerimaan Pengawas Pemilu</div>');
 
 mulai();
-
-// =========================================================================
-// GENERATOR PDF BERITA ACARA PEMERIKSAAN BERKAS (LAMPIRAN XIII - HAL. 55)
-// =========================================================================
-window.unduhBeritaAcaraPDF = function(data) {
-  const { jsPDF } = window.jspdf;
-  const doc = new jsPDF({
-    orientation: 'landscape',
-    unit: 'mm',
-    format: [330, 215] // Ukuran F4 Landscape agar 17 kolom muat rapi
-  });
-
-  // 1. KOP & LABEL LAMPIRAN XIII
-  doc.setFont('times', 'bold');
-  doc.setFontSize(11);
-  doc.text('BADAN PENGAWAS PEMILIHAN UMUM', 14, 15);
-  doc.text(`KABUPATEN ${(data.namaKabupaten || 'MALAKA').toUpperCase()}`, 14, 20);
-
-  doc.setFontSize(8);
-  doc.rect(235, 10, 81, 13);
-  doc.text('LAMPIRAN XIII BERITA ACARA', 275.5, 14, { align: 'center' });
-  doc.text('PEMERIKSAAN KELENGKAPAN BERKAS', 275.5, 17.5, { align: 'center' });
-  doc.text('PERSYARATAN ADMINISTRASI PESERTA', 275.5, 21, { align: 'center' });
-
-  // 2. JUDUL & PARAGRAF PEMBUKA
-  doc.setFontSize(11);
-  doc.text('BERITA ACARA PEMERIKSAAN BERKAS PERSYARATAN ADMINISTRASI', 165, 30, { align: 'center' });
-  const subJudul = data.roleAdmin === 'KECAMATAN'
-    ? `PESERTA PENDAFTAR BARU ${data.jabatanSeleksi} KECAMATAN ${(data.namaKecamatan || '').toUpperCase()}`
-    : `PESERTA PENDAFTAR BARU ${data.jabatanSeleksi} KABUPATEN ${(data.namaKabupaten || 'MALAKA').toUpperCase()}`;
-  doc.text(subJudul, 165, 35, { align: 'center' });
-
-  doc.setFont('times', 'normal');
-  doc.setFontSize(10);
-  const wilayahTeks = data.roleAdmin === 'KECAMATAN'
-    ? `Kecamatan ${data.namaKecamatan}, Kabupaten ${data.namaKabupaten}`
-    : `Kabupaten ${data.namaKabupaten}`;
-  const pembuka = `Pada hari ${data.hari}, tanggal ${data.tanggalTeks}, bertempat di ${data.tempat}, Pokja Pembentukan Panwaslu untuk ${wilayahTeks}, melakukan pemeriksaan kelengkapan berkas persyaratan bakal calon dengan rincian sebagaimana dalam tabel di bawah ini:`;
-  doc.text(doc.splitTextToSize(pembuka, 302), 14, 43);
-
-  // 3. FILTER PELAMAR LOLOS & SUSUN TABEL 17 KOLOM
-  const pelamarLolos = (data.pelamar || []).filter(p => (p.status || '').toLowerCase() === 'lolos');
-
-  const head = [
-    [
-      { content: 'NO', rowSpan: 3, styles: { halign: 'center', valign: 'middle' } },
-      { content: 'NO.\nPESERTA', rowSpan: 3, styles: { halign: 'center', valign: 'middle' } },
-      { content: 'NAMA\nPESERTA', rowSpan: 3, styles: { halign: 'center', valign: 'middle' } },
-      { content: 'MELAMAR\nUNTUK\nKECAMATAN\nMANA?', rowSpan: 3, styles: { halign: 'center', valign: 'middle' } },
-      { content: 'Tgl\nDaftar', rowSpan: 3, styles: { halign: 'center', valign: 'middle' } },
-      { content: 'LAMPIRAN', colSpan: 9, styles: { halign: 'center', valign: 'middle' } },
-      { content: 'KETE-\nRANGAN', colSpan: 2, styles: { halign: 'center', valign: 'middle' } }
-    ],
-    [
-      { content: 'SURAT KETERANGAN', colSpan: 8, styles: { halign: 'center', valign: 'middle' } },
-      { content: 'SURAT\nPERNYATAAN', rowSpan: 1, styles: { halign: 'center', valign: 'middle' } },
-      { content: 'Lengkap', rowSpan: 2, styles: { halign: 'center', valign: 'middle' } },
-      { content: 'Tdk\nLengkap', rowSpan: 2, styles: { halign: 'center', valign: 'middle' } }
-    ],
-    [
-      { content: 'Surat\nlamaran', styles: { halign: 'center', valign: 'middle' } },
-      { content: 'Daftar\nRiwayat\nHidup', styles: { halign: 'center', valign: 'middle' } },
-      { content: 'Identitas\n(KTP)', styles: { halign: 'center', valign: 'middle' } },
-      { content: 'Pas Foto\n4 x 6\n(3 lbr)', styles: { halign: 'center', valign: 'middle' } },
-      { content: 'Fotokopi\nIjazah', styles: { halign: 'center', valign: 'middle' } },
-      { content: 'Surat\nKet.\nSehat', styles: { halign: 'center', valign: 'middle' } },
-      { content: 'Surat izin\natasan\nlangsung*', styles: { halign: 'center', valign: 'middle' } },
-      { content: 'Surat ket.\npengurus\nparpol*', styles: { halign: 'center', valign: 'middle' } },
-      { content: 'Surat\nPernyataan\nBermeterai\nRp.10.000,-', styles: { halign: 'center', valign: 'middle' } }
-    ],
-    ['', '', '', '', '', '1', '2', '3', '4', '5', '6', '7', '8', '9', '', '']
-  ];
-
-  const body = pelamarLolos.map((p, idx) => [
-    idx + 1,
-    p.noPeserta || '-',
-    p.nama || '-',
-    p.kecamatan || '-',
-    p.tglDaftar || '-',
-    p.berkas?.lamaran ? 'V' : 'X',
-    p.berkas?.drh ? 'V' : 'X',
-    p.berkas?.ktp ? 'V' : 'X',
-    p.berkas?.foto ? 'V' : 'X',
-    p.berkas?.ijazah ? 'V' : 'X',
-    p.berkas?.sehat ? 'V' : 'X',
-    p.berkas?.izinAtasan ? 'V' : 'X',
-    p.berkas?.ketParpol ? 'V' : 'X',
-    'V',
-    'V',
-    ''
-  ]);
-
-  doc.autoTable({
-    startY: 53,
-    head: head,
-    body: body,
-    theme: 'grid',
-    styles: { font: 'times', fontSize: 8, textColor:, lineColor:, lineWidth: 0.2, cellPadding: 1.5 },
-    headStyles: { fillColor:, textColor:, fontStyle: 'bold', fontSize: 7.5 },
-    columnStyles: {
-      0: { cellWidth: 8, halign: 'center' },
-      1: { cellWidth: 18, halign: 'center' },
-      2: { cellWidth: 38, halign: 'left' },
-      3: { cellWidth: 28, halign: 'left' },
-      4: { cellWidth: 18, halign: 'center' },
-      5: { cellWidth: 13, halign: 'center' },
-      6: { cellWidth: 14, halign: 'center' },
-      7: { cellWidth: 14, halign: 'center' },
-      8: { cellWidth: 14, halign: 'center' },
-      9: { cellWidth: 14, halign: 'center' },
-      10: { cellWidth: 14, halign: 'center' },
-      11: { cellWidth: 16, halign: 'center' },
-      12: { cellWidth: 16, halign: 'center' },
-      13: { cellWidth: 21, halign: 'center' },
-      14: { cellWidth: 14, halign: 'center' },
-      15: { cellWidth: 14, halign: 'center' }
-    }
-  });
-
-  // 4. BLOK PENUTUP & TANDA TANGAN POKJA
-  let finalY = doc.lastAutoTable.finalY + 8;
-  if (finalY > 155) {
-    doc.addPage();
-    finalY = 20;
-  }
-
-  doc.setFont('times', 'normal');
-  doc.setFontSize(9.5);
-  doc.text('Demikian Berita Acara Pemeriksaan Kelengkapan berkas pendaftaran calon Anggota Panwaslu ini dibuat dengan semestinya:', 14, finalY);
-
-  doc.setFont('times', 'italic');
-  doc.setFontSize(8.5);
-  doc.text('*Beri Tanda V untuk ADA, dan X untuk TIDAK ADA', 14, finalY + 12);
-
-  doc.setFont('times', 'normal');
-  doc.setFontSize(9.5);
-  const ttdX = 165;
-  doc.text(`Tanggal: ${data.tanggalTeks}`, ttdX, finalY + 8);
-  doc.setFont('times', 'bold');
-  doc.text(`KELOMPOK KERJA PEMBENTUKAN PANWASLU ${data.roleAdmin}`, ttdX, finalY + 13);
-  doc.text(data.roleAdmin === 'KECAMATAN' ? `KECAMATAN ${(data.namaKecamatan || '').toUpperCase()}` : `KABUPATEN ${(data.namaKabupaten || 'MALAKA').toUpperCase()}`, ttdX, finalY + 18);
-
-  doc.setFont('times', 'normal');
-  let currentTtdY = finalY + 26;
-  (data.pokja || []).forEach((anggota, idx) => {
-    if (currentTtdY > 200) {
-      doc.addPage();
-      currentTtdY = 20;
-    }
-    doc.text(`${idx + 1}. ${anggota.nama} (${anggota.jabatan})`, ttdX, currentTtdY);
-    doc.text('(........................................)', ttdX + 85, currentTtdY);
-    currentTtdY += 8;
-  });
-
-  const namaFile = `BA_Lampiran_XIII_${data.roleAdmin}_${data.roleAdmin === 'KECAMATAN' ? data.namaKecamatan : data.namaKabupaten}.pdf`;
-  doc.save(namaFile.replace(/\s+/g, '_'));
-};
